@@ -76,10 +76,14 @@ public final class MainActivity extends Activity {
         double damped=frequency*Math.sqrt(1-damping*damping);
         return (float)(1-Math.exp(-damping*frequency*time)*(Math.cos(damped*time)+damping*frequency/damped*Math.sin(damped*time)));
     };
+    private boolean holidayShown;
     private final Runnable clockTick = new Runnable() {
         public void run() {
             if (!started) return;
             if (clock != null) clock.setText(new SimpleDateFormat(FamilyConfig.timePattern(prefs), Locale.US).format(new Date()));
+            boolean festive=Holiday.theme(prefs);
+            if(festive!=holidayShown&&overlay==null&&!sceneTransition){holidayShown=festive;showPage(page,true);}
+            else if(festive&&wallpaper!=null&&overlay==null)wallpaper.update();
             handler.postDelayed(this, 15000);
         }
     };
@@ -131,11 +135,12 @@ public final class MainActivity extends Activity {
         // app has given back its GPU memory: switching at once could fail to allocate (EGL_BAD_ALLOC) on this stick.
         handler.removeCallbacks(daylightTick);handler.postDelayed(daylightTick,900);
         wallpaper.syncAmbient();syncFx(null,null);
+        if(HolidayScenes.onWake(prefs)&&wallpaper!=null)wallpaper.update();
         if(houseWidgets!=null)houseWidgets.setActive(board==null||board.onHouse());
         if(board!=null){board.setActive(true);board.refresh();}
     }
     @Override protected void onPause() {
-        super.onPause(); if(houseWidgets!=null)houseWidgets.setActive(false); if(board!=null)board.setActive(false); started = false; if(fx!=null)fx.setRunning(false); handler.removeCallbacks(clockTick); handler.removeCallbacks(daylightTick);
+        super.onPause(); HolidayScenes.onPause(prefs); if(houseWidgets!=null)houseWidgets.setActive(false); if(board!=null)board.setActive(false); started = false; if(fx!=null)fx.setRunning(false); handler.removeCallbacks(clockTick); handler.removeCallbacks(daylightTick);
         if(!sceneTransition){content.animate().cancel();content.setAlpha(1);}
         for(Tile tile:tiles) tile.movement.snap();
         wallpaper.pauseAmbient();wallpaper.rest();
@@ -145,6 +150,7 @@ public final class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         String qaDate=intent.getStringExtra("luma.date");if(qaDate!=null)Holiday.fakeDate=qaDate.equals("auto")?null:qaDate;
+        if(intent.hasExtra("luma.holiday_scene")){int s=intent.getIntExtra("luma.holiday_scene",-1);HolidayScenes.fakeScene=s<0? -1:s;if(wallpaper!=null)wallpaper.update();}
         String look=intent.getStringExtra("luma.daylight");
         if(look!=null&&look.matches("day|night|auto")){daylightOverride=look;if(started)syncDaylight();}
         String demo=intent.getStringExtra("luma.demo");if(demo!=null){Promo.on=demo.equals("promo");if(Promo.on)Promo.start();board=null;homePage=0;showPage("home",true);} // board=null: start on the first page
@@ -254,7 +260,11 @@ public final class MainActivity extends Activity {
     }
     /** Colours of the parts that stay across pages: tab bar, clock and the settings scrim. */
     private void paintChrome(){
-        if(tabBar!=null)tabBar.setBackground(shape(light?0x47FFFFFF:0x1FFFFFFF,22));
+        if(tabBar!=null){
+            GradientDrawable tab=shape(light?0x47FFFFFF:0x1FFFFFFF,22);
+            if(Holiday.theme(prefs))tab.setStroke(Math.max(1,px(.8f)),Holiday.gold(light)&0x00FFFFFF|0x66000000);
+            tabBar.setBackground(tab);
+        }
         if(clock!=null){clock.setTextColor(ink(0xF2));shadow(clock,6);}
         if(sceneryShade!=null)sceneryShade.setBackgroundColor(light?0x73F2F2F5:0x80000000);
     }
@@ -382,7 +392,7 @@ public final class MainActivity extends Activity {
         content.removeAllViews();houseWidgets=null;board=null;content.setTag(null);
         allShown=false;
         page=next;homeGreeting=page.equals("home");heroPackage=homeGreeting?"@greeting":"";tiles.clear();
-        light=pale(variant(wallpaperStyle()));paintChrome();
+        light=pale(variant(wallpaperStyle()));holidayShown=Holiday.theme(prefs);paintChrome();
         clock.setVisibility(prefs.getBoolean("clock", true) ? View.VISIBLE : View.GONE);
         moveTabIndicator(transition);
         wallpaper.update();wallpaper.rest();wallpaper.syncAmbient();syncFx(null,null);
@@ -392,18 +402,24 @@ public final class MainActivity extends Activity {
         boolean home=page.equals("home");
         cardsShown=cardLight();Widget.dim=variant(wallpaperStyle())>=WEATHER_BASE&&variant(wallpaperStyle())<PHOTO_BASE;
         hero=new FrameLayout(this){@Override public boolean hasOverlappingRendering(){return false;}};
-        heroTitle=text(home ? welcome() : "All your apps", home?32:42, ink(0xFF), "sans-serif-medium");
+        boolean festive=home&&Holiday.theme(prefs);holidayShown=Holiday.theme(prefs);
+        int greetInk=festive?(light?0xFF3A2418:0xFFFFF3DC):ink(0xFF);
+        heroTitle=text(home ? welcome() : "All your apps", home?32:42, greetInk, "sans-serif-medium");
         heroTitle.setLetterSpacing(-.035f); heroTitle.setSingleLine(true); heroTitle.setEllipsize(android.text.TextUtils.TruncateAt.END); shadow(heroTitle,10);
-        hero.addView(heroTitle,pos(home?392:860,home?42:54,0,0));
+        hero.addView(heroTitle,pos(home?(festive?620:392):860,home?42:54,0,0));
         heroDescription=text(home ? greetingLine() : "Everything installed on this TV.", home?15:16, ink(0xB3), "sans-serif");
-        heroDescription.setSingleLine(true); heroDescription.setEllipsize(android.text.TextUtils.TruncateAt.END); shadow(heroDescription,8); hero.addView(heroDescription,pos(home?392:860,22,1,home?44:60));
+        heroDescription.setSingleLine(true); heroDescription.setEllipsize(android.text.TextUtils.TruncateAt.END); shadow(heroDescription,8); hero.addView(heroDescription,pos(home?(festive?620:392):860,22,1,home?44:60));
         // Without widgets, the greeting moves down to sit just above the favourites and the wallpaper stays open above it.
         ArrayList<ArrayList<String>> layout=home?WidgetBoard.pages(prefs,house,!InputsWidget.list(this).isEmpty()):new ArrayList<>();
         boolean housePage=false;for(ArrayList<String> p:layout)housePage|=p.contains("house");
         content.addView(hero,pos(864,72,48,home?(!layout.isEmpty()?60:272):100));
         int until=home?Holiday.countdown(prefs):-1;
-        if(until>=0){String merry="Merry Christmas, "+FamilyConfig.familyName()+"!";HolidayBadge badge=new HolidayBadge(this,unit,until,until==0?merry:until==1?"1 day until Christmas":until+" days until Christmas",motion(),cardLight());
-            float bw=until==0?262:196;content.addView(badge,pos(bw,30,912-bw,96));}
+        float badgeW=0;
+        if(until>=0){String bt=Holiday.badgeText(until);HolidayBadge badge=new HolidayBadge(this,unit,until,bt,motion(),cardLight());
+            badgeW=until>=10?214:196;content.addView(badge,pos(badgeW,30,912-badgeW,96));}
+        if(festive){HolidayDecor lights=new HolidayDecor(this,unit,HolidayDecor.HEADER,cardLight(),motion());
+            float lw=badgeW>0?Math.max(400,912-badgeW-48-12):864;
+            content.addView(lights,pos(lw,16,48,120));}
         heroKey=home?"@greeting":"";
         if(home&&housePage){
             houseWidgets=new HouseWidgets(this,unit,new HouseWidgets.Callbacks(){
@@ -494,8 +510,9 @@ public final class MainActivity extends Activity {
     /** Under the greeting: today's date, quietly. */
     private String greetingLine(){return today();}
     /** "Hello, <name>" with the name saved in Settings, else the build's greeting: "Hello", or LUMA_GREETING /
-     *  .local/greeting.txt (see build.sh). */
-    private String welcome(){String name=prefs.getString("name","").trim();return name.isEmpty()?getString(R.string.greeting):"Hello, "+name;}
+     *  .local/greeting.txt (see build.sh). In the holiday season this becomes "Happy Holidays" / "Merry Christmas",
+     *  keeping the same name slot. */
+    private String welcome(){return Holiday.welcome(prefs,prefs.getString("name",""),getString(R.string.greeting));}
     /** Settings → Your name: typed with the TV keyboard and kept only in this app's storage on the TV. */
     private void nameEditor(){
         FrameLayout o=openOverlay(0xA6000000);
@@ -890,7 +907,9 @@ public final class MainActivity extends Activity {
         caption(list,"Motion and sound",false);
         controls.add(option(list,"Fluid motion",null,"motion",()->{},()->preview(0,"Fluid motion","Springy focus, depth and the 3D flight into your TV. Turn off for a calmer, simpler screen.")));
         controls.add(option(list,"Holiday mode (Auto)",null,"holiday_auto",()->{wallpaper.update();syncFx(null,null);},
-            ()->preview(THUMBS[wallpaperStyle()],"Holiday mode","Auto: a Christmas countdown from Nov 25, then holiday snow scenes and twinkling lights Dec 1–26. Off: never.")));
+            ()->preview(THUMBS[wallpaperStyle()],"Holiday mode","Auto: a festive Home (greeting, card trim and gold/red focus rings) and a Christmas countdown from Nov 25 through Dec 26, plus rotating winter-holiday wallpapers and twinkling lights. Off: never.")));
+        controls.add(option(list,"Holiday wallpapers",()->holidayWallpaperLabel(),null,this::holidayWallpaperMenu,
+            ()->preview(THUMBS[wallpaperStyle()],"Holiday wallpapers","Seven winter scenes rotate while Holiday mode is on, still following the real weather and the time of day. Daily is the default; you can also change every 8 hours, each time you come back to Home, or hold the current scene.")));
         controls.add(option(list,"Living wallpaper",null,"ambient",()->wallpaper.syncAmbient(),()->preview(THUMBS[wallpaperStyle()],"Living wallpaper","Clouds drift and water moves very slowly. Pauses whenever an app is open.")));
         controls.add(option(list,"Navigation sounds",null,"sound",()->{},()->preview(0,"Navigation sounds","Soft, quiet feedback as you move and open apps.")));
         caption(list,"Home",false);
@@ -939,6 +958,14 @@ public final class MainActivity extends Activity {
     private void cardMenu(){
         menu("Card style",new String[]{"Dark","Light","Auto"},cardIndex(),choice->{
             prefs.edit().putString("card_style",new String[]{"dark","light","auto"}[choice]).apply();showPage("settings",false);controlsFocus(3);});
+    }
+    private static final String[] HOLIDAY_WP_MODES={"daily","8h","wake","hold"};
+    private static final String[] HOLIDAY_WP_LABELS={"Daily","Every 8 hours","Each time you come back","Hold this scene"};
+    private int holidayWallpaperIndex(){return Math.max(0,java.util.Arrays.asList(HOLIDAY_WP_MODES).indexOf(HolidayScenes.mode(prefs)));}
+    private String holidayWallpaperLabel(){return HOLIDAY_WP_LABELS[holidayWallpaperIndex()];}
+    private void holidayWallpaperMenu(){
+        menu("Holiday wallpapers",HOLIDAY_WP_LABELS,holidayWallpaperIndex(),choice->{
+            prefs.edit().putString("holiday_wp_mode",HOLIDAY_WP_MODES[choice]).apply();if(wallpaper!=null)wallpaper.update();showPage("settings",false);});
     }
     private void temperatureMenu(){
         menu("Temperature",new String[]{"Automatic","Celsius","Fahrenheit"},unitIndex(),choice->{
@@ -1105,7 +1132,7 @@ public final class MainActivity extends Activity {
         final Art art;
         final FrameLayout face;
         final Shine light;
-        final GradientDrawable rim;
+        final Drawable rim;
         final TextView label;
         final int index;
         final TileMotion movement;
@@ -1116,7 +1143,11 @@ public final class MainActivity extends Activity {
             face=new FrameLayout(MainActivity.this);GradientDrawable faceBg=shape(app.color,TILE_R);faceBg.setStroke(Math.max(1,px(.8f)),0x33FFFFFF);face.setBackground(faceBg);face.setClipToOutline(true);face.setElevation(px(2));face.setCameraDistance(px(900));
             art=new Art(app);face.addView(art,new FrameLayout.LayoutParams(-1,-1));
             light=new Shine();light.setAlpha(0);face.addView(light,new FrameLayout.LayoutParams(-1,-1));
-            rim=shape(Color.TRANSPARENT,TILE_R);rim.setStroke(px(2.6f),0xFFFFD36B);rim.setAlpha(0);face.setForeground(rim);
+            GradientDrawable ring=shape(Color.TRANSPARENT,TILE_R);ring.setStroke(px(2.6f),Holiday.theme(prefs)?Holiday.gold(cardLight()):0xFFFFD36B);
+            if(Holiday.theme(prefs)){GradientDrawable outer=shape(Color.TRANSPARENT,TILE_R);outer.setStroke(px(3.6f),Holiday.crimson(cardLight()));
+                LayerDrawable layer=new LayerDrawable(new Drawable[]{outer,ring});layer.setAlpha(0);rim=layer;}
+            else{ring.setAlpha(0);rim=ring;}
+            face.setForeground(rim);
             addView(face,pos(132,64,0,0));
             label=text(app.label,13.5f,ink(0xFF),"sans-serif-medium");label.setGravity(Gravity.CENTER);label.setSingleLine(true);label.setEllipsize(android.text.TextUtils.TruncateAt.END);label.setAlpha(0);shadow(label,6);
             addView(label,pos(160,20,-14,70));
@@ -1280,7 +1311,7 @@ public final class MainActivity extends Activity {
             handler.postDelayed(this,100);
         }};
         Bitmap skySource, terrainSource;
-        int requestedStyle=-1;
+        int requestedStyle=-1,requestedHoliday=-2;
         volatile float blend=1;
         ValueAnimator sceneTransition;
         Wallpaper() {
@@ -1359,17 +1390,22 @@ public final class MainActivity extends Activity {
         /** Shows a wallpaper without saving it (the picker previews live). Silver resolves to its day or night picture. */
         void show(final int choice) {
             final int style=variant(choice);
-            if(requestedStyle==style)return;
-            requestedStyle=style;
+            final boolean festiveLive=choice==WEATHER&&Holiday.theme(prefs);
+            final int hk=festiveLive?HolidayScenes.key(prefs,sceneCond,sceneTod):-1;
+            if(requestedStyle==style&&requestedHoliday==hk)return;
+            requestedStyle=style;requestedHoliday=hk;
             final int width=getResources().getDisplayMetrics().widthPixels;
             final int height=getResources().getDisplayMetrics().heightPixels;
+            final int scene=festiveLive?HolidayScenes.current(prefs):-1;
+            final int tod=sceneTod,cond=sceneCond;
             loader.execute(()-> {
                 Bitmap back,front;
                 if(style>=3) {
                     // Photographic and rendered wallpapers: one full-height layer, no cut-out terrain.
                     BitmapFactory.Options full=new BitmapFactory.Options();full.inPreferredConfig=Bitmap.Config.ARGB_8888;
-                    Bitmap photo=BitmapFactory.decodeResource(getResources(),photoFor(style),full);
-                    if(style>=WEATHER_BASE&&(style-WEATHER_BASE)%3!=0)findWindows(photo);else{winX=new float[0];winY=new float[0];}
+                    Bitmap photo=scene>=0?HolidayScenes.render(getResources(),scene,tod,cond):BitmapFactory.decodeResource(getResources(),photoFor(style),full);
+                    if(photo==null)photo=BitmapFactory.decodeResource(getResources(),photoFor(style),full);
+                    if(style>=WEATHER_BASE&&tod!=0)findWindows(photo);else{winX=new float[0];winY=new float[0];}
                     back=compose(photo,style,false,width,height);photo.recycle();
                     front=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
                 } else {
@@ -1382,7 +1418,7 @@ public final class MainActivity extends Activity {
                     front=compose(terrainSource,style,true,width,height);
                 }
                 runOnUiThread(()->{
-                    if(isDestroyed() || requestedStyle!=style){back.recycle();front.recycle();return;}
+                    if(isDestroyed() || requestedStyle!=style || requestedHoliday!=hk){back.recycle();front.recycle();return;}
                     // Photos and renders have no cut-out terrain: drop its full-screen surface (about 28 MB of buffers).
                     terrain.setVisibility(style>=3?View.GONE:View.VISIBLE);
                     FrameLayout.LayoutParams track=(FrameLayout.LayoutParams)skyTrack.getLayoutParams();int depth=style>=3?getResources().getDisplayMetrics().heightPixels+px(60):px(220)+px(30);

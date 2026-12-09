@@ -60,8 +60,15 @@ final class WeatherWidget extends Widget {
         else if(!value&&net!=null){try{cm.unregisterNetworkCallback(net);}catch(Exception ignored){}net=null;removeCallbacks(retry);}
     }
     private void paintFocus(){
+        boolean festive=Holiday.theme(host.prefs());
         GradientDrawable bg=round(focused?(light()?0xF2FFFFFF:0x38FFFFFF):(light()?0xE0F7F8FA:0x1FFFFFFF),22);
-        bg.setStroke(Math.max(1,px(focused?1.2f:.8f)),focused?gold():(light()?0x14000000:0x1FFFFFFF));setBackground(bg);
+        int stroke=focused?gold():(festive?Holiday.edge(light()):(light()?0x14000000:0x1FFFFFFF));
+        bg.setStroke(Math.max(1,px(focused?(festive?2.0f:1.2f):.8f)),stroke);
+        if(festive&&focused){
+            GradientDrawable outer=round(android.graphics.Color.TRANSPARENT,22);
+            outer.setStroke(Math.max(1,px(3.1f)),Holiday.crimson(light()));
+            setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{bg,outer}));
+        }else setBackground(bg);
         animate().cancel();float s=focused?1.04f:1;
         // A modest shadow: the card is large, and its shadow is drawn every frame.
         if(motion())animate().scaleX(s).scaleY(s).translationY(focused?-px(3):0).setDuration(focused?460:300).setInterpolator(focused?spring:ease).start();else{setScaleX(s);setScaleY(s);}

@@ -13,9 +13,9 @@ The weather app renders above are from the instrumented preview test, using the 
 ## What you get
 
 - **Home screen.** Greeting, glass widget cards (dark tint, light frosted, or automatic), a wide Continue watching card, weather, a note, and a fact. D-pad down opens an A–Z All apps grid. A top row of apps and a hidden-app list come from config.
-- **Live weather wallpaper.** Illustrated scenes by condition and time of day (day, dusk, night), with rain, snow, and wind overlays. A CC0 photo set is optional. From November 25 the Christmas countdown badge appears, and December 1–26 uses holiday art when Holiday mode is Auto.
+- **Live weather wallpaper.** Illustrated scenes by condition and time of day (day, dusk, night), with rain, snow, and wind overlays. A CC0 photo set is optional. In the Christmas season the home screen turns festive. See [Holiday theme](#holiday-theme).
 - **Weather app** (`app.familytv.weather`). Now, hourly, and 7-day, with a sky that follows the time of day. The weather card opens it.
-- **Notes** (`app.familytv.notes`). A corkboard of the last 50 notes. The phone posts to ntfy; the TV shows a popup for about 20 seconds. Kids send stickers back on `<topic>-replies`.
+- **Notes** (`app.familytv.notes`). A corkboard of the last 50 notes. The phone posts to ntfy; the TV shows a popup for about 20 seconds. Kids send stickers back on `<topic>-replies`. Optional photo frames. See [Notes from Dad](#notes-from-dad).
 - **Travel** (`app.familytv.where`). A world map, a traveler along the trip, stays, and a home celebration. Optional corner chip. Santa mode in December.
 - **Score ticker** (`app.familytv.ticker`). A bottom overlay. Live games first, with a LIVE tag. Favorite teams get a star. A score banner plays a short original sound. NFL and NBA from the public ESPN scoreboard. Logos are downloaded at runtime and are not bundled. Family Home is not affiliated with ESPN, the NFL, or the NBA.
 - **Fact of the day.** Offline packs in `launcher/res/raw/facts_general.txt` and `facts_space.txt`. Set `launcher.factPack` to switch. Add `facts_NAME.txt` for another pack. No trademarked fiction is included.
@@ -26,6 +26,72 @@ The weather app renders above are from the instrumented preview test, using the 
 ![Travel](docs/screenshots/travel.png)
 
 ![Ticker](docs/screenshots/ticker.png)
+
+## Notes from Dad
+
+A corkboard app for parents who travel. The parent sends a note from a phone, it pops up on the TV, and the kids send a sticker back. The title and the button text use `parent.name` from the config, so with the example config it reads "Notes from Alex". The screenshots below come from a build where that name is "Dad", and the notes in them are sample text.
+
+![Notes board](docs/screenshots/notes-board.jpg)
+
+- **Notes.** The board keeps the last 50 notes, four to a page. Press OK on a note and hold to delete it.
+- **Pop-up.** A new note appears over whatever is on screen for about 20 seconds, with a chime, a "Love it!" button and a "Reply" button. This needs the overlay permission (`appops set app.familytv.notes SYSTEM_ALERT_WINDOW allow`, see Install).
+- **Replies.** "Love it!", "Reply" (opens the sticker picker) and the "Send love back" button on the board publish to `<topic>-replies`. Subscribe to that topic in ntfy on the phone to see them.
+- **Home countdown.** `/home 2026-12-24` from the phone shows a "Home in N days" chip.
+- **Home screen card.** The launcher's note card shows the latest note.
+
+![Pop-up](docs/screenshots/notes-popup.jpg)
+
+![Sticker picker](docs/screenshots/notes-stickers.jpg)
+
+Phone side setup (ntfy app, iOS Shortcut, commands) is in [docs/phone.md](docs/phone.md).
+
+### Photo frames
+
+The corkboard has four polaroid-style frames, two on each side. They fill from two places, in this order:
+
+1. **Photos attached to notes.** If a note has an image attached (publish it to your ntfy topic with an attachment), the newest attachments take the frames first and stay put. The same image also shows on the note card and in the pop-up.
+2. **A Google Photos shared album.** Any frames left over show random photos from an album you choose. The TV reads the album from its shared link. The app fetches the link every 30 minutes while the screen is open, keeps the list on the TV, and picks a new random set every 2 hours. The picks are tied to the 2-hour window, so restarting the app keeps the same photos until the window changes. Videos in the album are skipped. With no album and no attachments, the frames show a drawn placeholder.
+
+To set it up:
+
+1. In Google Photos, create an album with the photos you want and share it with a link ("Create link"). Anyone with the link can see the album, so only put photos in it that you are fine sharing that way.
+2. Choose one:
+   - **Before you build:** in `config/family.json` set `"photos": { "enabled": true, "albumUrl": "YOUR_SHARED_ALBUM_LINK" }`, then rebuild and reinstall.
+   - **On the TV:** open Notes, pick **Settings**, turn on **Photo frames**, paste the album link, and press **Save**. This overrides the config.
+3. Open the Notes screen. The first photos load within a few seconds once the TV can reach the album.
+
+Photo frames are off until you turn them on. Google does not offer a supported way to read a shared album like this: the app reads the album's public web page, whose format is undocumented and can change without notice, and doing so may conflict with Google's terms. If it stops working, the frames fall back to the last list the TV saved. Read the terms before enabling it. Family Home is not affiliated with Google.
+
+## Holiday theme
+
+From late November to the day after Christmas the home screen dresses up. It is on by default (`launcher.seasonal`), follows the date on its own, and turns off in **Settings, Holiday mode** at any time. Nothing is hard-coded to one family: the greeting uses the name from `family.name`, or the name set in Settings.
+
+![Holiday home screen](docs/screenshots/holiday-home.jpg)
+
+What changes, and when:
+
+| Dates | What you see |
+|---|---|
+| Nov 25 to Dec 26 | Greeting becomes "Happy Holidays, `family.name`" (on Dec 25, "Merry Christmas, `family.name`"). A string of colored lights runs under the greeting, with a holly sprig at the left. Cards get a thin snow cap and a quiet gold edge. Focus rings turn gold with a red outer ring. Seven winter wallpapers rotate in place of the normal weather scene (when the wallpaper is Live Weather, the default), and still follow the real weather and the time of day. |
+| Nov 25 to Dec 25 | Christmas countdown badge: "24 days until Christmas", then "1 day until Christmas", then "Merry Christmas". |
+| Dec 1 to Dec 26 | Twinkling lights and snow overlays run over the wallpaper. |
+
+The seven wallpapers are a snowy village, a cozy cabin, a pine forest, a frozen lake (with an aurora at dusk and night), a town square, village rooftops (with a sleigh in the sky at dusk and night), and a snowy starfield. Under **Settings, Holiday wallpapers** pick how often the scene changes: daily (default), every 8 hours, each time you come back to Home, or hold the current scene.
+
+![Seven scenes by time of day](docs/screenshots/holiday-scenes.jpg)
+
+| Cozy cabin | Frozen lake | Village rooftops |
+|---|---|---|
+| ![Cabin](docs/screenshots/holiday-cabin.jpg) | ![Frozen lake](docs/screenshots/holiday-frozen-lake.jpg) | ![Rooftops](docs/screenshots/holiday-rooftops.jpg) |
+
+These are stills rendered from the launcher's layout with the example household, not photos of a TV. To preview a date on a real TV without waiting for December:
+
+```bash
+adb shell am start -n app.familytv.launcher/.MainActivity --es luma.date 2026-12-20
+adb shell am start -n app.familytv.launcher/.MainActivity --ei luma.holiday_scene 3   # scene 0-6
+```
+
+The holiday artwork is original, generated for this project. See `launcher/WALLPAPER_CREDITS.txt`.
 
 ## Requirements
 
@@ -53,14 +119,14 @@ That copies `config/family.example.json` to `config/family.json` (gitignored) an
 | `ntfy.server` | Default `https://ntfy.sh`. |
 | `ntfy.topic` | Generated by `configure.sh`. Blank means each app invents its own on first launch, so generate one and rebuild. |
 | `ntfy.token` | Optional bearer token. |
-| `photos.enabled`, `photos.albumUrl` | Google Photos frames. **Off.** |
+| `photos.enabled`, `photos.albumUrl` | Photo frames in Notes, from a Google Photos shared album link. **Off** by default. Can also be set on the TV in the Notes settings. See [Notes from Dad](#notes-from-dad). |
 | `flights.enabled` | FlightAware page lookup. **Off.** |
 | `ticker.leagues` | `BOTH`, `NFL`, or `NBA`. |
 | `ticker.favorites` | `[]`, or codes such as `["NFL:GB","NBA:BOS"]`. Nothing is favorited until you set this or pick teams on the TV. |
 | `launcher.topRowApps` | Package names for the top row. |
 | `launcher.hiddenApps` | Filtered out of the row and the All apps grid. Not disabled. |
 | `launcher.factPack` | `general` or `space`. |
-| `launcher.seasonal` | Christmas countdown and art. |
+| `launcher.seasonal` | Holiday theme default: `true` turns it on in season, `false` leaves it off until you switch Holiday mode on in Settings. See [Holiday theme](#holiday-theme). |
 | `tv.address` | `adb` host:port. The example `192.0.2.10:5555` is a documentation placeholder. |
 
 The example names (Example family, Alex, Sam, Riley, Example City) are placeholders.
