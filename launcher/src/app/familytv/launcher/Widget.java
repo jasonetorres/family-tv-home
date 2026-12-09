@@ -19,8 +19,11 @@ abstract class Widget extends FrameLayout {
     boolean active;
     Widget(Context context,WidgetBoard.Host host,float width){
         super(context);this.host=host;w=width;setClipChildren(false);setClipToPadding(false);
-        GradientDrawable bg=round(light()?0xE0F7F8FA:dim?0x9E10141C:0x1FFFFFFF,22);bg.setStroke(Math.max(1,px(.8f)),light()?0x1F000000:dim?0x2EFFFFFF:0x1FFFFFFF);setBackground(bg);
+        boolean festive=Holiday.theme(host.prefs());
+        GradientDrawable bg=round(light()?0xE0F7F8FA:dim?0x9E10141C:0x1FFFFFFF,22);
+        bg.setStroke(Math.max(1,px(.8f)),festive?Holiday.edge(light()):(light()?0x1F000000:dim?0x2EFFFFFF:0x1FFFFFFF));setBackground(bg);
         if(light()){setElevation(px(6));setOutlineAmbientShadowColor(0x40000000);setOutlineSpotShadowColor(0x59000000);} // frosted white glass, soft shadow
+        if(festive){HolidayDecor trim=new HolidayDecor(context,host.unit(),HolidayDecor.CARD,light(),false);addView(trim,new LayoutParams(-1,-1));}
     }
     /** Starts or stops the widget's own work (listeners, timers); only the visible page is active. */
     void setActive(boolean value){active=value;}
@@ -41,8 +44,8 @@ abstract class Widget extends FrameLayout {
     /** Colours of a focused control: a dark pill with white text on the pale wallpaper, a white pill elsewhere. */
     int focusFill(){return light()?0xFF1D1D1F:0xFAFFFFFF;}
     int focusInk(){return light()?Color.WHITE:0xFF1D1D1F;}
-    /** Gold focus ring, deeper on light cards so it stays visible on white. */
-    int gold(){return light()?0xFFD99A1E:0xFFFFD36B;}
+    /** Gold focus ring, deeper on light cards so it stays visible on white. Holiday gold in season. */
+    int gold(){return Holiday.theme(host.prefs())?Holiday.gold(light()):(light()?0xFFD99A1E:0xFFFFD36B);}
     int restFill(){return light()?0x99FFFFFF:0x1AFFFFFF;}
     LayoutParams pos(float width,float height,float x,float y){LayoutParams p=new LayoutParams(width<0?(int)width:px(width),height<0?(int)height:px(height));p.leftMargin=px(x);p.topMargin=px(y);return p;}
     TextView text(String value,float size,int color,String family){

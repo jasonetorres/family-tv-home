@@ -36,3 +36,5 @@ Live Weather (default) illustrations wpa_*.jpg: original generated illustrations
 The wpw_* photographs above are used by "Live Weather (Photo)".
 Day/dusk/night matrix (wpa_*_dusk, wpa_*_night): original generated illustrations, Lanczos-upscaled to 1920x1080. Storm at dusk reuses wpa_rain_dusk.
 Holiday snow (wpa_xmas_*): original generated illustrations, Lanczos-upscaled to 1920x1080.
+
+Holiday rotating scenes (wpa_holi_*.jpg): original generated illustrations in the same style as the Live Weather set (1280x720, Lanczos-upscaled to 1920x1080). The lakeside village scene reuses wpa_xmas_*. Dusk and night of the new scenes are color-graded at runtime from the daytime painting, with moon, warm window glow, aurora and sleigh overlays.

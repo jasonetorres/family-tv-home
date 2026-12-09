@@ -6,7 +6,7 @@ import android.os.SystemClock;
 import android.view.View;
 
 /** Countdown pill beside the greeting: a little tree whose star and baubles twinkle, then "N days until Christmas".
- *  On Christmas Day the badge uses the family name from family.json, with soft sparkles. About 15 fps, only while on screen. */
+ *  On Christmas Day: "Merry Christmas" with soft sparkles. About 15 fps, only while on screen. */
 final class HolidayBadge extends View {
     final boolean light;
     final float u;final String text;final boolean merry,animate;
