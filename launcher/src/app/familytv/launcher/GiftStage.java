@@ -108,7 +108,7 @@ final class GiftStage {
     private static void wedges(GiftPen pen, GiftScene s, WheelBox b, float extra, int tint) {
         float acc = 0;
         for (int i = 0; i < s.wheel.count; i++) {
-            int col = FILL[i % FILL.length];
+            int col = FILL[s.wheel.owner[i] % FILL.length];
             if (tint != 0xFFFFFFFF) col = (tint & 0xFF000000) | (col & 0xFFFFFF);
             float sweep = Math.max(0.8f, s.wheel.sweep[i] - 0.7f);
             pen.wedge(b.cx, b.cy, b.r * 0.96f, -90f + acc + extra, sweep, col);
@@ -141,7 +141,7 @@ final class GiftStage {
             double rad = Math.toRadians(mid);
             int player = s.wheel.owner[i];
             String name = s.names[Math.min(player, s.names.length - 1)];
-            int col = FILL[i % FILL.length];
+            int col = FILL[player % FILL.length];
             // Icons sit near the rim. Names sit in a band closer to the hub. The gap is bigger than
             // half the name plus the icon's box, so they cannot touch on a side slice or a thin one.
             float iconR = b.r * 0.80f, nameR = b.r * 0.46f, iconS = b.r * 0.042f;
@@ -196,8 +196,8 @@ final class GiftStage {
         float gap = s.w * 0.018f;
         float left = s.w * 0.05f, right = s.w * 0.95f;
         float slot = (right - left) / n;
-        float body = s.h * 0.125f;
-        float top = s.h * 0.84f;
+        float body = s.h * 0.155f;
+        float top = s.h * 0.80f;
         for (int i = 0; i < n; i++) {
             float x = left + i * slot + gap;
             float bw = slot - gap * 2;
@@ -206,26 +206,35 @@ final class GiftStage {
             float giftH = body * 0.18f;
             for (int g = 0; g < stack; g++) {
                 float gy = top - (g + 1) * (giftH + 3);
-                float gx = x + bw * 0.30f, gw = bw * 0.40f;
+                float gx = x + bw * 0.46f, gw = bw * 0.36f;
                 pen.roundRect(gx, gy, gx + gw, gy + giftH, 3, g % 2 == 0 ? GOLD : 0xFFE4453A);
                 pen.rect(gx + gw * 0.42f, gy, gx + gw * 0.58f, gy + giftH, g % 2 == 0 ? 0xFFE4453A : GOLD);
             }
             stocking(pen, x, top, bw, body, col);
             String name = s.names[i];
-            float size = Math.min(body * 0.16f, 26);
-            while (size > 11 && pen.textWidth(name, size) > bw * 0.42f) size *= 0.9f;
-            pen.text(name, x + bw * 0.48f, top + body * 0.34f, size, INK, true);
+            float size = Math.min(body * 0.15f, 24);
+            while (size > 11 && pen.textWidth(name, size) > bw * 0.46f) size *= 0.9f;
+            pen.text(name, x + bw * 0.42f, top + body * 0.20f, size, INK, true);
+            if (s.gifts[i] > 0) pen.text(String.valueOf(s.gifts[i]), x + bw * 0.42f, top + body * 0.48f, size, CREAM, true);
         }
     }
 
-    /** Leg, a foot with a round toe, a heel, and a white cuff. */
+    /** A hanging stocking: loop, fluffy cuff, tall slanted leg, curved heel, and a toe that points to the side. */
     private static void stocking(GiftPen pen, float x, float y, float w, float h, int col) {
-        pen.roundRect(x + w * 0.08f, y + h * 0.52f, x + w * 0.96f, y + h * 0.98f, h * 0.28f, col);
-        pen.circle(x + w * 0.78f, y + h * 0.74f, h * 0.24f, col);
-        pen.circle(x + w * 0.28f, y + h * 0.82f, h * 0.16f, col);
-        pen.roundRect(x + w * 0.30f, y + h * 0.16f, x + w * 0.70f, y + h * 0.70f, h * 0.1f, col);
-        pen.roundRect(x + w * 0.22f, y, x + w * 0.78f, y + h * 0.30f, h * 0.1f, 0xFFFFF8EE);
-        pen.roundRect(x + w * 0.26f, y + h * 0.04f, x + w * 0.74f, y + h * 0.12f, 3, 0xFFE7D7B8);
+        float cx = x + w * 0.40f;
+        pen.roundRect(x + w * 0.22f, y + h * 0.76f, x + w * 0.96f, y + h * 0.96f, h * 0.11f, col);
+        pen.circle(x + w * 0.88f, y + h * 0.86f, h * 0.10f, col);
+        pen.circle(x + w * 0.26f, y + h * 0.88f, h * 0.09f, col);
+        pen.save();
+        pen.rotate(8f, cx, y + h * 0.82f);
+        pen.roundRect(cx - w * 0.12f, y + h * 0.22f, cx + w * 0.12f, y + h * 0.88f, h * 0.14f, col);
+        pen.restore();
+        float cuffL = cx - w * 0.24f, cuffR = cx + w * 0.24f;
+        pen.roundRect(cuffL, y + h * 0.10f, cuffR, y + h * 0.34f, h * 0.1f, 0xFFFFF8EE);
+        for (int k = 0; k < 5; k++) pen.circle(cuffL + (cuffR - cuffL) * (k + 0.5f) / 5f, y + h * 0.12f, h * 0.05f, 0xFFFFF8EE);
+        float loopX = cuffL + w * 0.05f;
+        pen.line(loopX, y - h * 0.01f, loopX, y + h * 0.12f, Math.max(4f, h * 0.03f), 0xFF2A160C);
+        pen.ring(loopX, y - h * 0.07f, h * 0.06f, Math.max(4.5f, h * 0.04f), 0xFF2A160C);
     }
 
     private static void trivia(GiftPen pen, GiftScene s, WheelBox wheel) {

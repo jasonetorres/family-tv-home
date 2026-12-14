@@ -100,6 +100,8 @@ public final class GiftLogicTest {
             if (wheel.owner[i] == 2) light += wheel.sweep[i];
         }
         check(heavy > light * 1.4f, "heavier player gets a bigger slice");
+        check(wheel.count == 8, "four players draw eight slices");
+        for (int i = 0; i < wheel.count; i++) check(wheel.owner[i] != wheel.owner[(i + 1) % wheel.count], "adjacent slices are the same player");
         float jitter = 0.2f;
         int wedge = wheel.wedgeFor(0, new Random(1));
         float end = 15f + wheel.spinDelta(15f, wedge, jitter, 6);
