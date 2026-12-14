@@ -267,31 +267,30 @@ final class GiftOdds {
         }
     }
 
-    /** Equal odds repeat into 8–12 matching wedges. Unequal odds are one wedge each, sized by weight. */
+    /** Repeat each player into 8–12 wedges when that divides evenly. Each wedge is that player's share split
+     *  across the copies, so the total arc still matches the weight. Four players become eight alternating slices. */
     static Wheel wheel(double[] weight) {
+        if (weight.length == 0) return new Wheel(new int[]{0}, new float[]{360});
         int n = weight.length;
-        double sum = 0, first = n > 0 ? weight[0] : 1;
-        boolean equal = true;
-        for (double w : weight) { sum += w; if (Math.abs(w - first) > 1e-3) equal = false; }
+        double sum = 0;
+        for (int i = 0; i < n; i++) sum += weight[i];
         if (sum <= 0) sum = 1;
-        if (equal && n > 0 && n < 8) {
-            int total = n;
-            for (int t = 8; t <= 12; t++) if (t % n == 0) { total = t; break; }
-            int[] owner = new int[total];
-            float[] sweep = new float[total];
-            float each = 360f / total;
-            for (int i = 0; i < total; i++) { owner[i] = i % n; sweep[i] = each; }
-            return new Wheel(owner, sweep);
+        int copies = 1;
+        if (n < 8) {
+            for (int t = 8; t <= 12; t++) if (t % n == 0) { copies = t / n; break; }
         }
-        int[] owner = new int[Math.max(1, n)];
-        float[] sweep = new float[Math.max(1, n)];
+        int total = n * copies;
+        int[] owner = new int[total];
+        float[] sweep = new float[total];
+        int k = 0;
+        for (int c = 0; c < copies; c++) for (int i = 0; i < n; i++) {
+            owner[k] = i;
+            sweep[k] = (float) (360.0 * weight[i] / sum / copies);
+            k++;
+        }
         float acc = 0;
-        for (int i = 0; i < n; i++) {
-            owner[i] = i;
-            sweep[i] = (float) (360.0 * weight[i] / sum);
-            acc += sweep[i];
-        }
-        if (n > 0) sweep[n - 1] += 360f - acc;
+        for (float s : sweep) acc += s;
+        sweep[total - 1] += 360f - acc;
         return new Wheel(owner, sweep);
     }
 

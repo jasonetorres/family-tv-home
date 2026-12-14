@@ -142,11 +142,16 @@ final class GiftStage {
             int player = s.wheel.owner[i];
             String name = s.names[Math.min(player, s.names.length - 1)];
             int col = FILL[i % FILL.length];
-            float iconR = b.r * 0.72f, nameR = b.r * 0.50f;
-            icon(pen, i % 6, b.cx + (float) Math.cos(rad) * iconR, b.cy + (float) Math.sin(rad) * iconR, b.r * 0.07f, ink(col));
-            float size = b.r * (s.wheel.sweep[i] < 50 ? 0.09f : 0.11f);
-            float max = (float) (b.r * 0.55 * Math.sin(Math.toRadians(Math.max(22, s.wheel.sweep[i] * 0.8f))));
-            while (size > 16 && pen.textWidth(name, size) > max) size *= 0.9f;
+            // Icons sit near the rim. Names sit in a band closer to the hub. The gap is bigger than
+            // half the name plus the icon's box, so they cannot touch on a side slice or a thin one.
+            float iconR = b.r * 0.80f, nameR = b.r * 0.46f, iconS = b.r * 0.042f;
+            icon(pen, i % 6, b.cx + (float) Math.cos(rad) * iconR, b.cy + (float) Math.sin(rad) * iconR, iconS, ink(col));
+            float size = b.r * 0.078f;
+            double half = Math.toRadians(Math.max(12, s.wheel.sweep[i] * 0.42f));
+            float chord = (float) (2 * nameR * Math.sin(half));
+            float radial = (iconR - nameR) - iconS * 2.4f;
+            float max = Math.min(chord, Math.max(24, radial * 2f));
+            while (size > 12 && pen.textWidth(name, size) > max) size *= 0.88f;
             pen.text(name, b.cx + (float) Math.cos(rad) * nameR, b.cy + (float) Math.sin(rad) * nameR, size, ink(col), true);
             acc += s.wheel.sweep[i];
         }
@@ -157,8 +162,8 @@ final class GiftStage {
         pen.circle(b.cx, b.cy, r * 1.08f, 0xFF5C3A10);
         pen.circle(b.cx, b.cy, r, 0xFF7A1020);
         if (s.hubHot) pen.ring(b.cx, b.cy, r * 1.18f, Math.max(4, r * 0.08f), 0xEEFFFFFF);
-        present(pen, b.cx, b.cy - r * 0.08f, r * 0.55f, 0);
-        if (s.phase == GiftScene.READY) pen.text("SPIN", b.cx, b.cy + r * 0.55f, r * 0.36f, GOLD, true);
+        present(pen, b.cx, b.cy - r * 0.22f, r * 0.42f, 0);
+        if (s.phase == GiftScene.READY) pen.text("SPIN", b.cx, b.cy + r * 0.62f, r * 0.32f, GOLD, true);
     }
 
     private static void bulbs(GiftPen pen, GiftScene s, WheelBox b) {
@@ -188,29 +193,39 @@ final class GiftStage {
 
     private static void stockings(GiftPen pen, GiftScene s) {
         int n = s.names.length;
-        float gap = s.w * 0.012f;
-        float left = s.w * 0.06f, right = s.w * 0.94f;
+        float gap = s.w * 0.018f;
+        float left = s.w * 0.05f, right = s.w * 0.95f;
         float slot = (right - left) / n;
-        float top = s.h * 0.835f, body = s.h * 0.11f;
+        float body = s.h * 0.125f;
+        float top = s.h * 0.84f;
         for (int i = 0; i < n; i++) {
-            float x = left + i * slot;
+            float x = left + i * slot + gap;
+            float bw = slot - gap * 2;
             int col = FILL[i % FILL.length];
-            float bx = x + gap, bw = slot - gap * 2;
-            int stack = Math.min(4, s.gifts[i]);
+            int stack = Math.min(5, s.gifts[i]);
+            float giftH = body * 0.18f;
             for (int g = 0; g < stack; g++) {
-                float gy = top - (g + 1) * body * 0.22f;
-                pen.roundRect(bx + bw * 0.28f, gy, bx + bw * 0.72f, gy + body * 0.2f, 4, GOLD);
-                pen.rect(bx + bw * 0.46f, gy, bx + bw * 0.54f, gy + body * 0.2f, 0xFFE4453A);
+                float gy = top - (g + 1) * (giftH + 3);
+                float gx = x + bw * 0.30f, gw = bw * 0.40f;
+                pen.roundRect(gx, gy, gx + gw, gy + giftH, 3, g % 2 == 0 ? GOLD : 0xFFE4453A);
+                pen.rect(gx + gw * 0.42f, gy, gx + gw * 0.58f, gy + giftH, g % 2 == 0 ? 0xFFE4453A : GOLD);
             }
-            pen.roundRect(bx, top, bx + bw, top + body, 16, col);
-            pen.roundRect(bx - 4, top - body * 0.08f, bx + bw + 4, top + body * 0.28f, 10, CREAM);
-            pen.circle(bx + bw * 0.82f, top + body * 0.78f, body * 0.16f, col);
+            stocking(pen, x, top, bw, body, col);
             String name = s.names[i];
-            float size = Math.min(body * 0.28f, 28);
-            while (size > 12 && pen.textWidth(name, size) > bw * 0.9f) size *= 0.9f;
-            pen.text(name, bx + bw / 2, top + body * 0.55f, size, ink(col), true);
-            if (s.gifts[i] > 0) pen.text(String.valueOf(s.gifts[i]), bx + bw / 2, top + body * 0.82f, size * 0.85f, CREAM, true);
+            float size = Math.min(body * 0.16f, 26);
+            while (size > 11 && pen.textWidth(name, size) > bw * 0.42f) size *= 0.9f;
+            pen.text(name, x + bw * 0.48f, top + body * 0.34f, size, INK, true);
         }
+    }
+
+    /** Leg, a foot with a round toe, a heel, and a white cuff. */
+    private static void stocking(GiftPen pen, float x, float y, float w, float h, int col) {
+        pen.roundRect(x + w * 0.08f, y + h * 0.52f, x + w * 0.96f, y + h * 0.98f, h * 0.28f, col);
+        pen.circle(x + w * 0.78f, y + h * 0.74f, h * 0.24f, col);
+        pen.circle(x + w * 0.28f, y + h * 0.82f, h * 0.16f, col);
+        pen.roundRect(x + w * 0.30f, y + h * 0.16f, x + w * 0.70f, y + h * 0.70f, h * 0.1f, col);
+        pen.roundRect(x + w * 0.22f, y, x + w * 0.78f, y + h * 0.30f, h * 0.1f, 0xFFFFF8EE);
+        pen.roundRect(x + w * 0.26f, y + h * 0.04f, x + w * 0.74f, y + h * 0.12f, 3, 0xFFE7D7B8);
     }
 
     private static void trivia(GiftPen pen, GiftScene s, WheelBox wheel) {
@@ -261,8 +276,10 @@ final class GiftStage {
         String name = s.landed >= 0 && s.landed < s.names.length ? s.names[s.landed] : "";
         float pop = pop(s.slam);
         float cx = s.w * 0.5f;
-        present(pen, cx, s.h * 0.58f, s.h * 0.13f, s.lid);
-        float cy = s.h * 0.16f;
+        float py = s.h * 0.50f, ps = s.h * 0.12f;
+        burstGlow(pen, cx, py, ps, s.lid, s.time);
+        present(pen, cx, py, ps, s.lid);
+        float cy = s.h * 0.15f;
         float nameSize = s.h * 0.12f;
         pen.save();
         pen.scale(pop, cx, cy);
@@ -272,9 +289,9 @@ final class GiftStage {
         String line = s.timedOut && s.question != null && !s.question.isEmpty()
             ? GiftPlay.timeoutLine(answerText(s))
             : (s.question != null && !s.question.isEmpty() ? GiftPlay.triviaLine(s.correct, answerText(s)) : GiftPlay.giftLine(name));
-        wrap(pen, line, s.w * 0.18f, s.h * 0.68f, s.w * 0.64f, s.h * 0.032f, CREAM, s.h * 0.04f);
+        centerWrap(pen, line, cx, s.h * 0.74f, s.w * 0.72f, s.h * 0.046f, CREAM, s.h * 0.056f);
         float bw = s.w * 0.28f, bh = s.h * 0.08f;
-        float bx = cx - bw / 2, by = s.h * 0.84f;
+        float bx = cx - bw / 2, by = s.h * 0.86f;
         pen.roundRect(bx, by, bx + bw, by + bh, 18, GOLD);
         pen.text("NEXT TURN", cx, by + bh / 2, bh * 0.38f, INK, true);
     }
@@ -292,23 +309,45 @@ final class GiftStage {
     }
 
     private static void confetti(GiftPen pen, GiftScene s) {
-        if (s.burstAge < 0 || s.burstAge > 3.2f) return;
-        int n = 70;
-        int[] cols = {GOLD, 0xFFE4453A, 0xFFFFFFFF, 0xFF3DDC78, 0xFF5AA0FF, CREAM};
+        if (s.burstAge < 0 || s.burstAge > 4.2f) return;
+        int n = 150;
+        int[] cols = {GOLD, 0xFFE4453A, 0xFFFFFFFF, 0xFF3DDC78, 0xFF5AA0FF, CREAM, 0xFFFF7A1C, 0xFFB85CFF, 0xFF21C8C0, 0xFFFF4F86};
         for (int i = 0; i < n; i++) {
-            float life = 1f - s.burstAge / 2.8f;
-            if (life <= 0) continue;
-            double a = hash(s.burstSeed + i * 17) * Math.PI * 2;
-            float sp = 220 + hash(s.burstSeed + i * 31) * 640;
-            float vx = (float) Math.cos(a) * sp;
-            float vy = (float) Math.sin(a) * sp - 360;
-            float x = s.w * 0.5f + vx * s.burstAge;
-            float y = s.h * 0.42f + vy * s.burstAge + 520 * s.burstAge * s.burstAge;
-            int col = cols[i % cols.length];
+            float born = hash(s.burstSeed + i * 5) * 0.45f;
+            float age = s.burstAge - born;
+            if (age < 0f) continue;
+            float life = 1f - age / 3.6f;
+            if (life <= 0f) continue;
+            float ang = hash(s.burstSeed + i * 11) * 6.283185f;
+            float sp = 60 + hash(s.burstSeed + i * 19) * 980;
+            float vx = (float) Math.cos(ang) * sp;
+            float vy = (float) Math.sin(ang) * sp - 280;
+            float flutter = (float) Math.sin(age * (5 + hash(s.burstSeed + i) * 9) + i) * (16 + hash(s.burstSeed + i * 7) * 48);
+            float x = s.w * (0.18f + hash(s.burstSeed + i * 13) * 0.64f) + vx * age * 0.55f + flutter;
+            float y = s.h * 0.22f + vy * age + 780 * age * age;
+            if (y > s.h + 30 || x < -40 || x > s.w + 40) continue;
+            float spin = (hash(s.burstSeed + i * 23) - 0.5f) * 640f * age;
+            float pw = 14 + hash(s.burstSeed + i * 29) * 26;
+            float ph = 10 + hash(s.burstSeed + i * 31) * 18;
+            int argb = ((int) (255 * Math.min(1f, life * 1.3f)) << 24) | (cols[i % cols.length] & 0xFFFFFF);
             pen.save();
-            pen.rotate(s.burstAge * (40 + (i % 7) * 20), x, y);
-            pen.roundRect(x, y, x + 8 + (i % 4) * 3, y + 14 + (i % 3) * 4, 2, ((int) (255 * life) << 24) | (col & 0xFFFFFF));
+            pen.rotate(spin, x, y);
+            if (i % 4 == 0) pen.circle(x, y, pw * 0.42f, argb);
+            else pen.roundRect(x - pw / 2, y - ph / 2, x + pw / 2, y + ph / 2, 3, argb);
             pen.restore();
+        }
+    }
+
+    /** Warm glow and a ring of sparkles behind the opening present. */
+    private static void burstGlow(GiftPen pen, float cx, float cy, float s, float lid, float time) {
+        pen.circle(cx, cy, s * (2.1f + lid * 0.7f), 0x44FFD35A);
+        pen.circle(cx, cy - s * 0.2f, s * (1.25f + lid * 0.35f), 0x55FFFFFF);
+        for (int i = 0; i < 14; i++) {
+            double a = Math.toRadians(i * (360f / 14f) + time * 25 + lid * 30);
+            float len = s * (1.55f + (i % 3) * 0.28f + lid * 0.65f);
+            float x = cx + (float) Math.cos(a) * len;
+            float y = cy + (float) Math.sin(a) * len * 0.72f;
+            pen.polygon(star(x, y, s * (0.10f + (i % 2) * 0.05f)), i % 2 == 0 ? GOLD : 0xFFFFFFFF);
         }
     }
 
@@ -330,18 +369,39 @@ final class GiftStage {
         if (!line.isEmpty() && lines < 4) pen.text(line, x, yy, size, color, false);
     }
 
+    /** Each wrapped line is centered on x. */
+    private static void centerWrap(GiftPen pen, String text, float x, float y, float max, float size, int color, float step) {
+        if (text == null || text.isEmpty()) return;
+        String[] words = text.split(" ");
+        String line = "";
+        float yy = y;
+        int lines = 0;
+        for (int i = 0; i <= words.length; i++) {
+            String word = i < words.length ? words[i] : null;
+            String next = word == null || line.isEmpty() ? word : line + " " + word;
+            boolean overflow = next != null && pen.textWidth(next, size) > max && !line.isEmpty();
+            if (word == null || overflow) {
+                pen.text(line, x, yy, size, color, true);
+                yy += step;
+                line = word == null ? "" : word;
+                if (++lines == 3) return;
+            } else line = next;
+        }
+    }
+
     private static void present(GiftPen pen, float cx, float cy, float s, float lid) {
-        pen.roundRect(cx - s, cy - s * 0.15f, cx + s, cy + s * 1.05f, s * 0.08f, 0xFFE8C14A);
-        pen.rect(cx - s * 0.12f, cy - s * 0.15f, cx + s * 0.12f, cy + s * 1.05f, 0xFFE4453A);
-        pen.rect(cx - s, cy + s * 0.25f, cx + s, cy + s * 0.48f, 0xFFE4453A);
+        pen.roundRect(cx - s, cy - s * 0.05f, cx + s, cy + s * 1.15f, s * 0.08f, 0xFFE8C14A);
+        pen.rect(cx - s * 0.12f, cy - s * 0.05f, cx + s * 0.12f, cy + s * 1.15f, 0xFFE4453A);
+        pen.rect(cx - s, cy + s * 0.35f, cx + s, cy + s * 0.58f, 0xFFE4453A);
+        float lift = lid * s * 1.85f;
+        float hingeX = cx - s * 0.95f, hingeY = cy - s * 0.15f - lift;
         pen.save();
-        pen.rotate(0, cx, cy);
-        float lift = lid * s * 0.85f;
-        pen.roundRect(cx - s * 1.08f, cy - s * 0.85f - lift, cx + s * 1.08f, cy - s * 0.15f - lift, s * 0.08f, 0xFFFFE7A0);
-        pen.rect(cx - s * 0.12f, cy - s * 0.85f - lift, cx + s * 0.12f, cy - s * 0.15f - lift, 0xFFE4453A);
-        pen.circle(cx - s * 0.38f, cy - s * 1.05f - lift, s * 0.28f, 0xFFCC2430);
-        pen.circle(cx + s * 0.38f, cy - s * 1.05f - lift, s * 0.28f, 0xFFCC2430);
-        pen.circle(cx, cy - s * 0.95f - lift, s * 0.12f, GOLD);
+        pen.rotate(-28f * lid, hingeX, hingeY);
+        pen.roundRect(cx - s * 1.08f, cy - s * 0.95f - lift, cx + s * 1.08f, cy - s * 0.12f - lift, s * 0.08f, 0xFFFFE7A0);
+        pen.rect(cx - s * 0.12f, cy - s * 0.95f - lift, cx + s * 0.12f, cy - s * 0.12f - lift, 0xFFE4453A);
+        pen.circle(cx - s * 0.38f, cy - s * 1.18f - lift, s * 0.28f, 0xFFCC2430);
+        pen.circle(cx + s * 0.38f, cy - s * 1.18f - lift, s * 0.28f, 0xFFCC2430);
+        pen.circle(cx, cy - s * 1.05f - lift, s * 0.12f, GOLD);
         pen.restore();
     }
 
@@ -354,19 +414,19 @@ final class GiftStage {
                 pen.circle(x + s * 0.35f, y - s * 0.55f, s * 0.28f, color);
                 break;
             case 1:
-                pen.circle(x, y + s * 0.1f, s * 0.72f, color);
-                pen.roundRect(x - s * 0.28f, y - s * 0.85f, x + s * 0.28f, y - s * 0.35f, s * 0.1f, color);
+                pen.circle(x, y + s * 0.15f, s * 0.55f, color);
+                pen.roundRect(x - s * 0.22f, y - s * 0.7f, x + s * 0.22f, y - s * 0.28f, s * 0.1f, color);
                 break;
             case 2:
-                pen.polygon(star(x, y, s), color);
+                pen.polygon(star(x, y, s * 0.85f), color);
                 break;
             case 3:
-                pen.line(x - s * 0.15f, y + s, x + s * 0.55f, y - s * 0.2f, s * 0.38f, color);
-                pen.circle(x + s * 0.15f, y - s * 0.55f, s * 0.42f, color);
+                pen.line(x - s * 0.35f, y + s * 0.45f, x + s * 0.25f, y - s * 0.15f, s * 0.28f, color);
+                pen.circle(x + s * 0.05f, y - s * 0.42f, s * 0.32f, color);
                 break;
             case 4:
-                pen.polygon(new float[]{x, y - s, x + s * 0.7f, y + s * 0.15f, x - s * 0.7f, y + s * 0.15f}, color);
-                pen.polygon(new float[]{x, y - s * 0.35f, x + s * 0.9f, y + s * 0.85f, x - s * 0.9f, y + s * 0.85f}, color);
+                pen.polygon(new float[]{x, y - s * 0.7f, x + s * 0.55f, y + s * 0.1f, x - s * 0.55f, y + s * 0.1f}, color);
+                pen.polygon(new float[]{x, y - s * 0.15f, x + s * 0.75f, y + s * 0.75f, x - s * 0.75f, y + s * 0.75f}, color);
                 break;
             default:
                 for (int k = 0; k < 6; k++) {

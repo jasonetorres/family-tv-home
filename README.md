@@ -96,7 +96,7 @@ The holiday artwork is original, generated for this project. See `launcher/WALLP
 
 ## Gift spinner
 
-On Christmas morning the family takes turns unwrapping gifts. A full-screen wheel fills the TV: gold rim, chasing bulbs, a present in the hub, and a pointer that ticks as it slows. It lands on one player, their name slams in, and a present pops open. With **Fair turns** on (the default), the turns follow each player's odds, nobody waits long, and the same player is not picked twice in a row unless they are the only one the balance still owes. Turn it off for a pure random spin that uses the same odds. The slice sizes match the odds. A tally of gifts opened, shown as little stacks on stockings, stays on the TV when the app closes or the screen sleeps. **Settings → Reset gift tally** clears the counts and the fair-turn balance.
+On Christmas morning the family takes turns unwrapping gifts. A full-screen wheel fills the TV: gold rim, chasing bulbs, a present in the hub, and a pointer that ticks as it slows. It lands on one player, their name slams in, and a present pops open. With **Fair turns** on (the default), the turns follow each player's odds, nobody waits long, and the same player is not picked twice in a row unless they are the only one the balance still owes. Turn it off for a pure random spin that uses the same odds. With four players the wheel draws eight slices, two each, and those slices add up to that player's odds. A tally of gifts opened, shown as little stacks on stockings, stays on the TV when the app closes or the screen sleeps. **Settings → Reset gift tally** clears the counts and the fair-turn balance.
 
 ![Gift spinner](docs/screenshots/gift-spinner.jpg)
 
