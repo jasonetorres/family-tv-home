@@ -58,6 +58,8 @@ final class FamilyConfig {
         return new double[] { home.optDouble("latitude", 39.9526), home.optDouble("longitude", -75.1652) };
     }
     static String factPack() { String v = section("launcher").optString("factPack", "general"); return v.isEmpty() ? "general" : v; }
+    /** Names for the gift wheel, from launcher.giftPlayers. Empty means the wheel uses Player 1 and Player 2. */
+    static List<String> giftPlayers() { return strings(section("launcher").optJSONArray("giftPlayers")); }
     static boolean seasonalDefault() { return section("launcher").optBoolean("seasonal", true); }
     static String notesPackage() { return "app.familytv.notes"; }
     static String weatherPackage() { return "app.familytv.weather"; }

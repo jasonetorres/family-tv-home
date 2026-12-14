@@ -1,0 +1,89 @@
+# Christmas and winter questions for the gift spinner. One per line:
+# difficulty|question|choice|choice|choice|choice|answerIndex
+# easy or medium. Secular, family-appropriate, and checked against ordinary reference facts.
+# Lines starting with # are ignored.
+easy|What date is Christmas Day?|December 24|December 25|January 1|December 31|1
+easy|What date is Christmas Eve?|December 25|December 23|December 24|January 1|2
+easy|Which number month is December?|The 10th|The 11th|The 1st|The 12th|3
+easy|How many days are in December?|28|30|31|24|2
+easy|What is snow made of?|Sand|Ice crystals|Cotton|Glass|1
+easy|How many sides does a typical snowflake crystal have?|Four|Five|Six|Eight|2
+easy|Where do wild polar bears live?|Antarctica|The Arctic|The Sahara|The Amazon|1
+easy|Where do emperor penguins live?|The Arctic|The North Pole|Antarctica|The Sahara|2
+easy|Do polar bears and penguins meet in the wild?|Yes, at the North Pole|Yes, every December|No|Only on Christmas Eve|2
+easy|Can penguins fly?|Yes|Only the smallest ones|Only in winter|No|3
+easy|What color is a polar bear's skin under the fur?|White|Black|Pink|Green|1
+easy|Why does a polar bear's coat look white?|The hairs are painted|The hairs are translucent|The hairs are bright green|The hairs are made of snow|1
+easy|What often hangs on a Christmas tree?|Shoes|Ornaments|Cooking pots|Library books|1
+easy|What shape is a holiday wreath usually?|A square|A triangle|A circle|A straight line|2
+easy|What color are ripe holly berries?|Blue|Red|Only black|White|1
+easy|Is it safe to eat holly berries?|Yes, they are a snack|No, they can make you sick|Only the green ones|Only on Christmas Day|1
+easy|What do many evergreen trees keep through winter?|Green needles|A full set of flowers|Piles of oak leaves|No branches at all|0
+easy|Which of these trees is often a Christmas tree?|A fir|An oak|A maple|A palm|0
+easy|What is a pine cone?|A cookie|The cone of a pine tree|A candle|A kind of snow|1
+easy|What is tinsel?|A soup|Shiny strands for a tree|A winter coat|A type of cloud|1
+easy|What usually sits on top of a wrapped gift?|A bow|A candle|Only a pine cone|A mitten|0
+easy|What do you take off a present to see what is inside?|The wheels|The wrapping|The batteries|The window|1
+easy|What is a classic candy cane flavored with?|Lemon|Salt|Peppermint|Plain flour|2
+easy|What colors are on a classic candy cane?|Blue and green|Red and white|Black and gold|Orange and purple|1
+easy|What is hot cocoa often made with?|Iced tea|Cocoa powder and warm milk|Snow and salt|Only apple juice|1
+easy|What soft sweet is often floated in hot cocoa?|A carrot|An olive|A marshmallow|A cracker|2
+easy|How is a mitten different from a glove?|Each finger has its own sleeve|Fingers share one pocket|It has wheels|It has a wooden sole|1
+easy|What do ice skates glide on?|Sand|Grass|Ice|Hot pavement|2
+easy|What does a sled need for a ride down a snowy hill?|Snow or another slick surface|A swimming pool|Only dry sand|A fan and no snow|0
+easy|In Christmas stories, which animal often pulls the sleigh?|A penguin|A dolphin|A reindeer|A camel|2
+easy|In the classic poem, how many reindeer pull the sleigh, not counting Rudolph?|Four|Six|Eight|Twelve|2
+easy|In the Rudolph story, what color is his nose?|Green|Blue|Gold|Red|3
+easy|Do real reindeer have a glowing red nose?|Yes, all of them glow|No, Rudolph is a story|Only baby reindeer|Only in summer|1
+easy|What is a snowman usually built from?|Wood|Snow|Stone blocks|Cloth|1
+easy|What do bells on a sleigh do when it moves?|They melt|They ring|They turn into snow|They light the road like lamps|1
+easy|In the Southern Hemisphere, what season is Christmas?|Winter|Summer|A season with no name|Always snowy|1
+easy|What date is Boxing Day in the United Kingdom and Canada?|December 24|December 25|December 26|January 6|2
+easy|What is the freezing point of water?|100 °C|0 °C, which is 32 °F|20 °C|50 °C|1
+easy|Which bird is the bright red one often shown on winter cards in North America?|A flamingo|A male northern cardinal|A penguin|A parrot|1
+easy|Where is the geographic North Pole?|In Antarctica|On the equator|In the Arctic Ocean|In the Sahara|2
+easy|Where is the geographic South Pole?|In the Arctic Ocean|In Antarctica|On the equator|In a hot desert|1
+easy|What is cinnamon, as a spice?|Dried tree bark|A fish|Only a flower petal|Ground pebbles|0
+easy|What keeps hands warm out in the snow?|Sandals|A paper fan|Mittens or gloves|Sunglasses only|2
+easy|What is the day after Christmas Eve?|New Year's Eve|Halloween|Christmas Day|Thanksgiving|2
+easy|What are icicles made of?|Frozen dripping water|Sand|String|Warm rain that never froze|0
+medium|Why does the name December come from a Latin word meaning ten?|December is the tenth month today|December has ten weeks|In the old Roman calendar it was the tenth month|It was named in the year 10|2
+medium|Who wrote the song Jingle Bells?|Irving Berlin|James Lord Pierpont|Wolfgang Amadeus Mozart|Johann Sebastian Bach|1
+medium|Was Jingle Bells written as a Christmas song?|Yes, for a church service in 1823|No. It was written about a one-horse sleigh ride|Yes, for a movie in 1950|It has no known writer|1
+medium|Who wrote the song White Christmas?|James Lord Pierpont|Ludwig van Beethoven|Irving Berlin|Stephen Foster|2
+medium|When was the Rudolph story first written?|1823|1492|1939|2001|2
+medium|Who wrote the Rudolph story for a store booklet?|Charles Dickens|Robert L. May|Beatrix Potter|Dr. Seuss|1
+medium|Which store's holiday booklet first told the Rudolph story?|A railroad company|Montgomery Ward|A bakery|A shipyard|1
+medium|Who recorded the famous Rudolph song in 1949?|The Beatles|Elvis Presley|Gene Autry|A choir in 1823|2
+medium|How did a military post end up tracking Santa for children?|Santa called them in 1823|A 1955 store ad had the wrong number, so calls reached an air-defense post|A satellite was launched in 1920|A school built a radar in 1890|1
+medium|Did a soft-drink company in the 1930s invent Santa's red suit?|Yes|No. Artists such as Thomas Nast drew him in red in the 1800s|Yes, in 1492|Red suits were unknown before 1990|1
+medium|In the Northern Hemisphere, what is the December solstice?|The longest day of the year|The shortest day of the year|The first day of summer|A day when the sun never exists|1
+medium|About when is the December solstice?|Always on December 25|Always on January 1|Around December 21|Around July 4|2
+medium|Is December 25 the shortest day of the year in the Northern Hemisphere?|Yes, every year|No. The shortest day is the solstice, around December 21|Yes, in both hemispheres|Only south of the equator|1
+medium|After the December solstice in the Northern Hemisphere, what happens to the daylight?|The days stay shortest until March|The days start getting longer|The sun stops rising|The calendar skips a month|1
+medium|What are the meteorological winter months in the Northern Hemisphere?|June, July, and August|December, January, and February|Only December 25|March, April, and May|1
+medium|What are the red parts of a poinsettia, botanically?|Ordinary flower petals|Colored leaves called bracts|Berries|Pine needles|1
+medium|Where do poinsettia plants grow wild?|Antarctica|Mexico and Central America|Iceland only|The Sahara|1
+medium|What is mistletoe?|A kind of snow|A plant that grows on host trees|A metal ornament|A cookie|1
+medium|Why can a reindeer still have antlers in December?|Antlers are made of ice|Female reindeer usually keep their antlers through the winter|Only males keep antlers all winter|Antlers grow at dusk and fall off at dawn|1
+medium|How are reindeer unusual among deer?|They never grow antlers|Females usually grow antlers too|They live only in Antarctica|They sleep all of December|1
+medium|What are wild reindeer called in North America?|Caribou|Moose|Bison|Musk ox|0
+medium|What did Wilson Bentley first photograph in 1885?|A Christmas tree|Individual snowflakes|A penguin chick|A sleigh|1
+medium|Why are snowflake crystals six-sided?|A factory cuts them that way|Wind slices them into six|Water molecules lock into ice in a six-sided pattern|Someone paints the sides|2
+medium|Who composed the music for the ballet The Nutcracker?|Mozart|Bach|Tchaikovsky|Beethoven|2
+medium|When did the ballet The Nutcracker first open?|1692|1823|1892|1992|2
+medium|Who is credited with the first commercial Christmas card, sent in England in 1843?|Benjamin Franklin|Henry Cole|Mark Twain|Alexander Graham Bell|1
+medium|When were electric lights first put on a Christmas tree, by Edward H. Johnson?|1492|1882|1955|2000|1
+medium|What is a clove?|A chip of ice|A dried flower bud used as a spice|A pine needle|A piece of ribbon|1
+medium|What is nutmeg?|A winter wind|A spice from a seed|A kind of wrapping paper|One of the reindeer|1
+medium|What are most marshmallows made from today?|Only sap from the marsh mallow plant|Sugar and gelatin|Snow and milk|Chocolate bark|1
+medium|In The Twelve Days of Christmas, if each verse's gifts are counted again every day, how many gifts is that in all?|12|78|364|144|2
+medium|In what year was the poem A Visit from St. Nicholas first published?|1776|1823|1939|1492|1
+medium|Who is usually credited with the poem A Visit from St. Nicholas?|Charles Dickens|Robert L. May|Clement Clarke Moore|Dr. Seuss|2
+medium|What is under the sea ice at the geographic North Pole?|A rocky continent|The Arctic Ocean|A pine forest|A desert|1
+medium|How do fir needles grow, compared with many pine needles?|Fir needles grow singly; many pines grow in bundles|Both grow one needle on the whole tree|Firs grow needles only on Christmas|Pines do not have needles|0
+medium|Who wrote the words and music of the song Let It Snow?|Irving Berlin in 1823|Sammy Cahn and Jule Styne|Wolfgang Amadeus Mozart|James Lord Pierpont|1
+medium|What was the weather like when Let It Snow was written in July 1945?|A blizzard|A heat wave in Hollywood|A storm at the North Pole|A freeze in Antarctica|1
+medium|What did people in the 1800s often tuck into a Christmas stocking as a treat?|A fresh orange|A live fish|A cup of snow|A pine cone only|0
+medium|What is the aurora borealis?|The southern lights|The northern lights|A kind of snowstorm|A Christmas cookie|1
+medium|Which spice used in gingerbread comes from an underground stem?|Ginger|Table salt|Vanilla ice|Powdered sugar|0

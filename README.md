@@ -19,6 +19,7 @@ The weather app renders above are from the instrumented preview test, using the 
 - **Travel** (`app.familytv.where`). A world map, a traveler along the trip, stays, and a home celebration. Optional corner chip. Santa mode in December.
 - **Score ticker** (`app.familytv.ticker`). A bottom overlay. Live games first, with a LIVE tag. Favorite teams get a star. A score banner plays a short original sound. NFL and NBA from the public ESPN scoreboard. Logos are downloaded at runtime and are not bundled. Family Home is not affiliated with ESPN, the NFL, or the NBA.
 - **Fact of the day.** Offline packs in `launcher/res/raw/facts_general.txt` and `facts_space.txt`. Set `launcher.factPack` to switch. Add `facts_NAME.txt` for another pack. No trademarked fiction is included.
+- **Gift spinner.** A Christmas-morning wheel on the TV remote. See [Gift spinner](#gift-spinner).
 - **TCL debloat** with restore. See [debloat/README.md](debloat/README.md).
 
 ![Notes](docs/screenshots/notes.png)
@@ -93,6 +94,33 @@ adb shell am start -n app.familytv.launcher/.MainActivity --ei luma.holiday_scen
 
 The holiday artwork is original, generated for this project. See `launcher/WALLPAPER_CREDITS.txt`.
 
+## Gift spinner
+
+On Christmas morning the family takes turns unwrapping gifts. A full-screen wheel spins, eases to a stop, and lands on one player. That player unwraps a gift. With **Fair turns** on (the default), someone who was just picked waits until everyone else has had a turn. Turn it off for a pure random spin. A tally of gifts opened stays on the TV when the app closes or the screen sleeps. **Settings → Reset gift tally** clears it.
+
+![Gift spinner](docs/screenshots/gift-spinner.jpg)
+
+The wheel is operated with the remote: **OK** spins, **Back** closes. Nothing else on the page takes the arrows while it is open.
+
+**When it appears.** From Christmas Eve through December 26, Home shows a **Gifts** tile in the top row of apps. Any other day, open it from the **Apps** tab (the Gifts tile is first) or from **Settings → Open gift spinner**, so you can try it before the morning.
+
+**Players.** **Settings → Players** edits the names on this TV. A build can also set `launcher.giftPlayers` in `config/family.json`. If neither is set, the wheel uses Player 1 and Player 2. Names are not baked into the app.
+
+**Trivia.** **Settings → Trivia questions** turns it on. After the wheel stops, that player gets a multiple-choice Christmas or winter question. **Up** and **Down** move, **OK** answers. A right answer gets a short celebration. A miss shows the answer, and they still unwrap a gift. **Trivia level** is Easy, Medium, or Mixed. The bank has more than 60 questions in `launcher/res/raw/gift_trivia.txt`. A question is not repeated until the others at that level have been asked. The questions are secular and checked against ordinary reference facts.
+
+**Sound.** The wheel ticks as it turns and plays a small chord when it lands. That follows **Settings → Navigation sounds**. Turn navigation sounds off to mute the spinner.
+
+![Trivia](docs/screenshots/gift-trivia.jpg)
+
+These stills are rendered with placeholder names, the same way as the holiday pictures. To preview Christmas morning, or to open the spinner on any date:
+
+```bash
+adb shell am start -n app.familytv.launcher/.MainActivity --es luma.date 2026-12-25
+adb shell am start -n app.familytv.launcher/.MainActivity --es luma.gift open
+```
+
+`luma.date` is not saved. `luma.gift open` opens the spinner immediately.
+
 ## Requirements
 
 - A Google TV or Android TV device, Android 8 or newer (the apps target SDK 34, min SDK 26). Tested against TCL Google TV.
@@ -127,6 +155,7 @@ That copies `config/family.example.json` to `config/family.json` (gitignored) an
 | `launcher.hiddenApps` | Filtered out of the row and the All apps grid. Not disabled. |
 | `launcher.factPack` | `general` or `space`. |
 | `launcher.seasonal` | Holiday theme default: `true` turns it on in season, `false` leaves it off until you switch Holiday mode on in Settings. See [Holiday theme](#holiday-theme). |
+| `launcher.giftPlayers` | Names on the gift wheel, such as `["Player 1", "Player 2"]`. Settings on the TV overrides this. If the list is missing, the wheel uses Player 1 and Player 2. See [Gift spinner](#gift-spinner). |
 | `tv.address` | `adb` host:port. The example `192.0.2.10:5555` is a documentation placeholder. |
 
 The example names (Example family, Alex, Sam, Riley, Example City) are placeholders.
@@ -208,7 +237,7 @@ The script fails if strings from the private setup that this repo was cleaned fr
 
 - **Luma TV** by 0xProbability, MIT. https://github.com/0xProbabillity/luma-tv tag v2.4, commit `8ce68387cb690786445ffde8d1d1776d07fb6997`. Launcher changes on top of that tag: glass cards, one-page widgets, live weather wallpaper, note and fact cards, all-apps grid, configurable top row and hidden apps. Upstream license: `launcher/LICENSE`.
 - **Wallpapers.** Photo set: CC0, listed in `launcher/WALLPAPER_CREDITS.txt`. Illustrated live-weather and holiday art: original generated images for this project.
-- **Launcher earcons** `soft_step.wav` and `soft_open.wav`: original sounds from upstream Luma (`launcher/tools/generate_sounds.py`).
+- **Launcher earcons** `soft_step.wav` and `soft_open.wav`: original sounds from upstream Luma (`launcher/tools/generate_sounds.py`). `gift_tick.wav` and `gift_chime.wav` are original tones in the same file, for the gift wheel.
 - **Notes and ticker sounds:** original synthesized tones from `scripts/make_sounds.py`, CC0. The cheer is a chord, not a stadium recording.
 - **Fonts.** Patrick Hand and Caveat, SIL Open Font License (`notes/OFL-*.txt`). Permanent Marker, Apache-2.0 (`notes/LICENSE-PermanentMarker.txt`). Bangers, SIL Open Font License (`ticker/OFL-Bangers.txt`).
 - **Santa route fixture:** Apache-2.0, Copyright Google LLC. See `where/SANTA_NOTES.md`.

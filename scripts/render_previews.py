@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Preview screenshots with the example household, not a real one."""
+import math
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -149,6 +150,100 @@ def weather():
     img.save(OUT / "weather.png", quality=90)
 
 
+def _wheel(draw, cx, cy, r, names, landed):
+    colors = [(180, 35, 44), (224, 177, 90), (31, 107, 69), (246, 241, 228)]
+    inks = [(255, 248, 240), (58, 36, 24), (255, 248, 240), (42, 28, 16)]
+    n = len(names)
+    box = (cx - r, cy - r, cx + r, cy + r)
+    # PIL pieslice: 0° is 3 o'clock and increases counter-clockwise. 12 o'clock is -90°.
+    for i in range(n):
+        a0 = -90 - (i + 1) * (360 / n)
+        a1 = -90 - i * (360 / n)
+        draw.pieslice(box, a0, a1, fill=colors[i % 4])
+    if landed is not None:
+        a0 = -90 - (landed + 1) * (360 / n)
+        a1 = -90 - landed * (360 / n)
+        draw.arc(box, a0, a1, fill=(255, 255, 255), width=10)
+    draw.ellipse(box, outline=(255, 213, 106), width=8)
+    face = font(30, True)
+    for i, name in enumerate(names):
+        mid = math.radians(-90 + (i + 0.5) * (360 / n))
+        tx = cx + math.cos(mid) * r * 0.58
+        ty = cy + math.sin(mid) * r * 0.58
+        tw = draw.textlength(name, font=face)
+        x, y = tx - tw / 2, ty - 18
+        ink = inks[i % 4]
+        for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2)):
+            shadow = (255, 248, 240) if ink[0] < 80 else (40, 24, 16)
+            draw.text((x + dx, y + dy), name, font=face, fill=shadow + (255,))
+        draw.text((x, y), name, font=face, fill=ink + (255,))
+    draw.ellipse((cx - 36, cy - 36, cx + 36, cy + 36), fill=(26, 18, 14))
+    aim = landed if landed is not None else 0
+    mid = math.radians(-90 + (aim + 0.5) * (360 / n))
+    ox, oy = math.cos(mid), math.sin(mid)
+    px, py = -oy, ox
+    tip = (cx + ox * (r - 8), cy + oy * (r - 8))
+    left = (cx + ox * (r + 34) + px * 16, cy + oy * (r + 34) + py * 16)
+    right = (cx + ox * (r + 34) - px * 16, cy + oy * (r + 34) - py * 16)
+    draw.polygon([tip, left, right], fill=(255, 213, 106))
+
+
+def gift_spinner():
+    wall = ROOT / "launcher/res/drawable-nodpi/wpa_holi_cabin.jpg"
+    img = Image.open(wall).convert("RGBA").resize((W, H))
+    shade = Image.new("RGBA", (W, H), (12, 18, 22, 150))
+    img = Image.alpha_composite(img, shade)
+    d = ImageDraw.Draw(img)
+    for i in range(40):
+        d.ellipse((40 + (i * 97) % W, 20 + (i * 53) % H, 46 + (i * 97) % W, 26 + (i * 53) % H), fill=(255, 255, 255, 140))
+    d.text((72, 36), "Gift spinner", font=font(54, True), fill=(255, 246, 232, 255))
+    d.text((74, 100), "OK spins    ·    Back closes", font=font(26), fill=(255, 213, 106, 255))
+    names = ["Player 1", "Player 2", "Player 3", "Player 4"]
+    _wheel(d, 430, 560, 280, names, 0)
+    glass(img, (980, 180, 1820, 980), (20, 16, 14, 210), 28)
+    draw = ImageDraw.Draw(img)
+    draw.text((1020, 210), "Fair turns · a new round", font=font(24), fill=(255, 213, 106, 255))
+    draw.text((1020, 260), "Gifts opened", font=font(22), fill=(255, 255, 255, 170))
+    lines = [("Player 1    1 gift", (255, 213, 106)), ("Player 2    0 gifts", (255, 246, 232)),
+             ("Player 3    0 gifts", (255, 246, 232)), ("Player 4    0 gifts", (255, 246, 232))]
+    y = 310
+    for text, color in lines:
+        draw.text((1020, y), text, font=font(32, True if "Player 1" in text else False), fill=color + (255,))
+        y += 52
+    draw.text((1020, 560), "Player 1 unwraps a gift.", font=font(30), fill=(255, 246, 232, 255))
+    draw.rounded_rectangle((1020, 680, 1680, 780), 18, fill=(255, 213, 106))
+    draw.text((1240, 708), "Next turn", font=font(32, True), fill=(58, 36, 24))
+    img.convert("RGB").save(OUT / "gift-spinner.jpg", quality=90)
+
+
+def gift_trivia():
+    wall = ROOT / "launcher/res/drawable-nodpi/wpa_xmas_night.jpg"
+    img = Image.open(wall).convert("RGBA").resize((W, H))
+    shade = Image.new("RGBA", (W, H), (14, 16, 28, 150))
+    img = Image.alpha_composite(img, shade)
+    d = ImageDraw.Draw(img)
+    d.text((72, 36), "Gift spinner", font=font(54, True), fill=(255, 246, 232, 255))
+    d.text((74, 100), "OK answers    ·    Back closes", font=font(26), fill=(255, 213, 106, 255))
+    _wheel(d, 430, 560, 280, ["Player 1", "Player 2", "Player 3", "Player 4"], 1)
+    glass(img, (980, 160, 1820, 980), (20, 16, 14, 220), 28)
+    draw = ImageDraw.Draw(img)
+    draw.text((1020, 190), "Player 2    0 gifts", font=font(28, True), fill=(255, 213, 106, 255))
+    draw.text((1020, 250), "Player 2, your question.", font=font(26), fill=(255, 246, 232, 230))
+    question = "In the Southern Hemisphere,\nwhat season is Christmas?"
+    draw.multiline_text((1020, 320), question, font=font(32, True), fill=(255, 255, 255, 255), spacing=8)
+    choices = [("Winter", False), ("Summer", True), ("A season with no name", False), ("Always snowy", False)]
+    y = 480
+    for text, on in choices:
+        if on:
+            draw.rounded_rectangle((1020, y, 1720, y + 78), 16, fill=(247, 243, 234), outline=(255, 213, 106), width=4)
+            draw.text((1048, y + 20), text, font=font(28, True), fill=(58, 36, 24))
+        else:
+            draw.rounded_rectangle((1020, y, 1720, y + 78), 16, fill=(48, 42, 38, 255))
+            draw.text((1048, y + 20), text, font=font(28), fill=(255, 246, 232, 255))
+        y += 96
+    img.convert("RGB").save(OUT / "gift-trivia.jpg", quality=90)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     home()
@@ -156,6 +251,8 @@ def main():
     travel()
     ticker()
     weather()
+    gift_spinner()
+    gift_trivia()
     print("wrote", OUT)
 
 

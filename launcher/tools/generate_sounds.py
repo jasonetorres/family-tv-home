@@ -42,3 +42,42 @@ def write(name, duration, confirm=False):
 
 write('soft_step', .145)
 write('soft_open', .195, confirm=True)
+
+
+def write_pcm(name, samples):
+    path = OUT / f'{name}.wav'
+    with wave.open(str(path), 'wb') as wav:
+        wav.setparams((1, 2, RATE, 0, 'NONE', 'not compressed'))
+        wav.writeframes(b''.join(struct.pack('<h', round(max(-1, min(1, s)) * 32767)) for s in samples))
+    peak = max(abs(s) for s in samples) or 1e-9
+    rms = math.sqrt(sum(s * s for s in samples) / len(samples))
+    print(f'{path.name}: {len(samples) / RATE * 1000:.0f} ms, peak {20 * math.log10(peak):.1f} dBFS, RMS {20 * math.log10(rms):.1f} dBFS')
+
+
+def gift_sounds():
+    """A short wheel tick and a small major chord. Original tones, same idea as the UI earcons."""
+    rng = random.Random(7)
+    tick = []
+    for i in range(round(RATE * 0.045)):
+        t = i / RATE
+        noise = rng.uniform(-1, 1) * math.exp(-t / 0.004)
+        body = math.sin(2 * math.pi * 980 * t) * math.exp(-t / 0.008)
+        click = math.sin(2 * math.pi * 2400 * t) * math.exp(-t / 0.003)
+        tick.append((0.22 * noise + 0.5 * body + 0.35 * click) * 0.5)
+    write_pcm('gift_tick', tick)
+    seconds = 0.85
+    parts = ((523.25, 0.2, 0.28, 0.0), (659.25, 0.16, 0.32, 0.045), (783.99, 0.14, 0.36, 0.09), (1046.5, 0.07, 0.22, 0.13))
+    chime = []
+    for i in range(round(RATE * seconds)):
+        t = i / RATE
+        v = 0.0
+        for freq, amp, decay, delay in parts:
+            u = t - delay
+            if u >= 0:
+                v += amp * math.sin(2 * math.pi * freq * u) * math.exp(-u / decay)
+        v *= min(1.0, t / 0.006) * min(1.0, max(0.0, (seconds - t) / 0.04))
+        chime.append(v * 0.85)
+    write_pcm('gift_chime', chime)
+
+
+gift_sounds()
