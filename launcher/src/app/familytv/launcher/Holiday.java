@@ -27,6 +27,8 @@ final class Holiday {
     static boolean lights(SharedPreferences p){int d=md(today());return on(p)&&d>=1201&&d<=1226;}
     /** Festive Home chrome: greeting, card trim, header lights, holiday focus rings. */
     static boolean theme(SharedPreferences p){int d=md(today());return on(p)&&d>=1125&&d<=1226;}
+    /** Christmas Eve through Dec 26: the Home screen shows the gift spinner. QA date included. */
+    static boolean giftDays(){int d=md(today());return d>=1224&&d<=1226;}
     /** Days until Dec 25 while the badge shows, 0 on Christmas Day, -1 otherwise. */
     static int countdown(SharedPreferences p){
         if(!on(p))return -1;Calendar c=today();int d=md(c);if(d<1125||d>1225)return -1;

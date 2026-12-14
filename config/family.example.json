@@ -48,7 +48,13 @@
       "com.tcl.dashboard"
     ],
     "factPack": "general",
-    "seasonal": true
+    "seasonal": true,
+    "giftPlayers": [
+      {"name": "Player 1", "weight": 32},
+      {"name": "Player 2", "weight": 28},
+      {"name": "Player 3", "weight": 20},
+      {"name": "Player 4", "weight": 20}
+    ]
   },
   "tv": {
     "address": "192.0.2.10:5555"

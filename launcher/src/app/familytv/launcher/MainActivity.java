@@ -76,7 +76,10 @@ public final class MainActivity extends Activity {
         double damped=frequency*Math.sqrt(1-damping*damping);
         return (float)(1-Math.exp(-damping*frequency*time)*(Math.cos(damped*time)+damping*frequency/damped*Math.sin(damped*time)));
     };
-    private boolean holidayShown;
+    private boolean holidayShown, giftShown;
+    /** QA: --es luma.gift open shows the spinner without waiting for Christmas Eve. */
+    private boolean qaOpenGift;
+    static final String GIFT_PKG = "app.familytv.gift";
     private final Runnable clockTick = new Runnable() {
         public void run() {
             if (!started) return;
@@ -84,6 +87,8 @@ public final class MainActivity extends Activity {
             boolean festive=Holiday.theme(prefs);
             if(festive!=holidayShown&&overlay==null&&!sceneTransition){holidayShown=festive;showPage(page,true);}
             else if(festive&&wallpaper!=null&&overlay==null)wallpaper.update();
+            boolean gifts=Holiday.giftDays();
+            if(gifts!=giftShown&&overlay==null&&!sceneTransition&&page.equals("home")){giftShown=gifts;showPage(page,true);}
             handler.postDelayed(this, 15000);
         }
     };
@@ -92,6 +97,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        readQa(getIntent());
         prefs = getSharedPreferences("luma", MODE_PRIVATE);
         FamilyConfig.init(this);
         HIDDEN_PACKAGES.clear();
@@ -120,6 +126,26 @@ public final class MainActivity extends Activity {
         registerReceiver(packages,filter);
         createShell();
         discover();
+        if (qaOpenGift) root.post(this::openGift);
+    }
+
+    /** Intent extras used to preview a date, a scene, or the gift spinner. Not saved. */
+    private void readQa(Intent intent) {
+        if (intent == null) return;
+        String qaDate = intent.getStringExtra("luma.date");
+        if (qaDate != null) Holiday.fakeDate = qaDate.equals("auto") ? null : qaDate;
+        if (intent.hasExtra("luma.holiday_scene")) {
+            int s = intent.getIntExtra("luma.holiday_scene", -1);
+            HolidayScenes.fakeScene = s < 0 ? -1 : s;
+        }
+        String look = intent.getStringExtra("luma.daylight");
+        if (look != null && look.matches("day|night|auto")) daylightOverride = look;
+        String demo = intent.getStringExtra("luma.demo");
+        if (demo != null) Promo.on = demo.equals("promo");
+        String inputs = intent.getStringExtra("luma.inputs");
+        if (inputs != null) InputsWidget.demo = inputs.equals("demo");
+        String gift = intent.getStringExtra("luma.gift");
+        qaOpenGift = gift != null && (gift.equals("open") || gift.equals("1"));
     }
 
     @Override protected void onResume() {
@@ -149,13 +175,19 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() { prefs.unregisterOnSharedPreferenceChangeListener(weatherWatch); try{unregisterReceiver(packages);}catch(IllegalArgumentException ignored){} if(wallpaper!=null){wallpaper.pauseAmbient();wallpaper.surfaceThread.quitSafely();}super.onDestroy(); handler.removeCallbacksAndMessages(null); loader.shutdownNow(); if(sonic!=null)sonic.release(); }
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        String qaDate=intent.getStringExtra("luma.date");if(qaDate!=null)Holiday.fakeDate=qaDate.equals("auto")?null:qaDate;
-        if(intent.hasExtra("luma.holiday_scene")){int s=intent.getIntExtra("luma.holiday_scene",-1);HolidayScenes.fakeScene=s<0? -1:s;if(wallpaper!=null)wallpaper.update();}
+        setIntent(intent);
+        String qaDate=intent.getStringExtra("luma.date");
         String look=intent.getStringExtra("luma.daylight");
-        if(look!=null&&look.matches("day|night|auto")){daylightOverride=look;if(started)syncDaylight();}
-        String demo=intent.getStringExtra("luma.demo");if(demo!=null){Promo.on=demo.equals("promo");if(Promo.on)Promo.start();board=null;homePage=0;showPage("home",true);} // board=null: start on the first page
-        String inputs=intent.getStringExtra("luma.inputs");if(inputs!=null){InputsWidget.demo=inputs.equals("demo");showPage(page,true);} // arrives while paused
+        String demo=intent.getStringExtra("luma.demo");
+        String inputs=intent.getStringExtra("luma.inputs");
+        readQa(intent);
+        if(intent.hasExtra("luma.holiday_scene")&&wallpaper!=null)wallpaper.update();
+        if(look!=null&&look.matches("day|night|auto")&&started)syncDaylight();
+        if(demo!=null){if(Promo.on)Promo.start();board=null;homePage=0;showPage("home",true);} // board=null: start on the first page
+        if(inputs!=null)showPage(page,true); // arrives while paused
+        if(qaDate!=null&&demo==null&&inputs==null&&started&&overlay==null)showPage(page,false);
         if (intent.hasCategory(Intent.CATEGORY_HOME)){selectedPackage="com.google.android.youtube.tv";if(started)homePage=0;showPage("home", true);} // Home pressed on Home: back to the first page
+        if(qaOpenGift&&started)openGift();
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
         super.onRequestPermissionsResult(code,permissions,results);
@@ -392,7 +424,7 @@ public final class MainActivity extends Activity {
         content.removeAllViews();houseWidgets=null;board=null;content.setTag(null);
         allShown=false;
         page=next;homeGreeting=page.equals("home");heroPackage=homeGreeting?"@greeting":"";tiles.clear();
-        light=pale(variant(wallpaperStyle()));holidayShown=Holiday.theme(prefs);paintChrome();
+        light=pale(variant(wallpaperStyle()));holidayShown=Holiday.theme(prefs);giftShown=Holiday.giftDays();paintChrome();
         clock.setVisibility(prefs.getBoolean("clock", true) ? View.VISIBLE : View.GONE);
         moveTabIndicator(transition);
         wallpaper.update();wallpaper.rest();wallpaper.syncAmbient();syncFx(null,null);
@@ -449,6 +481,7 @@ public final class MainActivity extends Activity {
         scroll.addView(rows,new ScrollView.LayoutParams(-1,-2));
         content.addView(scroll,pos(960, home ? 116 : 330,0,home ? 424 : 200));
         ArrayList<App> list=visibleApps(!home);
+        if (loaded && (!home || Holiday.giftDays())) list.add(0, giftEntry());
         if (!loaded) {
             rows.addView(text("Finding your apps…",15,ink(0xBB),"sans-serif"));
         } else if (list.isEmpty()) {
@@ -633,6 +666,7 @@ public final class MainActivity extends Activity {
     }
 
     private void launch(App app) {
+        if (GIFT_PKG.equals(app.pkg)) { openGift(); return; }
         try {
             Intent intent=getPackageManager().getLeanbackLaunchIntentForPackage(app.pkg);
             if (intent==null) intent=getPackageManager().getLaunchIntentForPackage(app.pkg);
@@ -911,7 +945,23 @@ public final class MainActivity extends Activity {
         controls.add(option(list,"Holiday wallpapers",()->holidayWallpaperLabel(),null,this::holidayWallpaperMenu,
             ()->preview(THUMBS[wallpaperStyle()],"Holiday wallpapers","Seven winter scenes rotate while Holiday mode is on, still following the real weather and the time of day. Daily is the default; you can also change every 8 hours, each time you come back to Home, or hold the current scene.")));
         controls.add(option(list,"Living wallpaper",null,"ambient",()->wallpaper.syncAmbient(),()->preview(THUMBS[wallpaperStyle()],"Living wallpaper","Clouds drift and water moves very slowly. Pauses whenever an app is open.")));
-        controls.add(option(list,"Navigation sounds",null,"sound",()->{},()->preview(0,"Navigation sounds","Soft, quiet feedback as you move and open apps.")));
+        controls.add(option(list,"Navigation sounds",null,"sound",()->{},()->preview(0,"Navigation sounds","Soft, quiet feedback as you move and open apps. This also mutes the gift spinner.")));
+        caption(list,"Gift spinner",false);
+        controls.add(option(list,"Open gift spinner",()->"Play",null,this::openGift,
+            ()->preview(0,"Gift spinner","A full-screen wheel for Christmas morning. OK spins, Back closes. Home shows a Gifts tile from Christmas Eve through December 26. Apps has it every day.")));
+        giftNamesRow=controls.size();
+        controls.add(option(list,"Players",this::giftNamesLabel,null,this::editGiftPlayers,
+            ()->preview(0,"Players","Who is on the wheel, and their odds. Left and Right set Low, Normal, High or Extra. A build can set launcher.giftPlayers in family.json as names, or as name and weight. Weights are relative: 32, 28, 20, 20 is about 32 percent.")));
+        controls.add(option(list,"Fair turns",null,"gift_fair",()->{},
+            ()->preview(0,"Fair turns","On: turns follow the odds, nobody waits long, and the same player is not picked twice in a row unless they are the only one due. Off: every spin is random, using those same odds.")));
+        controls.add(option(list,"Trivia questions",null,"gift_trivia",()->{},
+            ()->preview(0,"Trivia questions","After the wheel stops, that player gets a Christmas or winter question on a 20-second clock. A right answer celebrates. A miss or a timeout shows the answer, and they still unwrap a gift.")));
+        giftLevelRow=controls.size();
+        controls.add(option(list,"Trivia level",this::giftLevelLabel,null,this::giftLevelMenu,
+            ()->preview(0,"Trivia level","Easy, medium, or mixed. A question is not asked again until the others at that level have been used.")));
+        giftResetRow=controls.size();
+        controls.add(option(list,"Reset gift tally",()->"Clear",null,this::resetGiftTally,
+            ()->preview(0,"Reset gift tally","Clears the gift counts and the fair-turn balance. Both stay on this TV when it sleeps.")));
         caption(list,"Home",false);
         widgetsRow=controls.size();
         controls.add(option(list,"Home widgets",this::widgetSummary,null,this::widgetEditor,
@@ -931,11 +981,113 @@ public final class MainActivity extends Activity {
         preview(THUMBS[wp],WALLPAPERS[wp],"Live Weather follows the sky at home: clear, cloudy, rain, snow, fog or storm, each by day, at sunrise and sunset, and at night. Illustrations are the default. Live Weather (Photo) uses CC0 photographs.");
         if (focus) root.post(()->controls.get(0).requestFocus());
     }
+    /** Trivia defaults off. Every other switch defaults on, matching the rows that were already here. */
+    private boolean switched(String toggle){if(toggle.equals("motion"))return motion();return prefs.getBoolean(toggle,!toggle.equals("gift_trivia"));}
+    private static final String[] GIFT_LEVELS={"easy","medium","mixed"};
+    private static final String[] GIFT_LEVEL_LABELS={"Easy","Medium","Mixed"};
+    private GiftOdds.Roster giftRoster(){return GiftOdds.resolve(prefs.getString("gift_names",""),prefs.getString("gift_weights",""),FamilyConfig.giftPlayersJson());}
+    private String giftNamesLabel(){GiftOdds.Roster r=giftRoster();if(r.names.size()>2)return r.names.size()+" players";StringBuilder sb=new StringBuilder();double sum=r.sum();for(int i=0;i<r.names.size();i++){if(i>0)sb.append("  ");sb.append(r.names.get(i)).append(" ").append(GiftOdds.oddsLabel(r.weight[i],sum));}return sb.toString();}
+    private App giftEntry(){App app=new App();app.pkg=GIFT_PKG;app.label="Gifts";app.description="Spin the wheel and take turns unwrapping a gift.";app.tag="CHRISTMAS MORNING";app.color=0xFF7A1A28;return app;}
+    private String giftLevelLabel(){return GIFT_LEVEL_LABELS[giftLevelIndex()];}
+    private int giftLevelIndex(){int i=Arrays.asList(GIFT_LEVELS).indexOf(prefs.getString("gift_level","easy"));return Math.max(0,i);}
+    private void giftLevelMenu(){menu("Trivia level",GIFT_LEVEL_LABELS,giftLevelIndex(),choice->{prefs.edit().putString("gift_level",GIFT_LEVELS[choice]).apply();showPage("settings",false);controlsFocus(giftLevelRow);});}
+    private void resetGiftTally(){menu("Reset gift tally",new String[]{"Clear the counts","Keep them"},1,choice->{if(choice==0)prefs.edit().remove("gift_counts").remove("gift_been").remove("gift_taken").remove("gift_last").apply();showPage("settings",false);controlsFocus(giftResetRow);});}
+    private void openGift(){
+        if(overlay!=null&&overlay.findViewWithTag("gift")!=null)return;
+        sound();
+        FrameLayout o=openOverlay(0x00000000);
+        GiftSpinner spinner=new GiftSpinner(this,new GiftSpinner.Host(){
+            public boolean motion(){return MainActivity.this.motion();}
+            public void tick(float rate){if(prefs.getBoolean("sound",true)&&sonic!=null)sonic.tick(rate);}
+            public void chime(){if(prefs.getBoolean("sound",true)&&sonic!=null)sonic.chime();}
+            public void fanfare(){if(prefs.getBoolean("sound",true)&&sonic!=null)sonic.fanfare();}
+            public void soft(){if(prefs.getBoolean("sound",true)&&sonic!=null)sonic.soft();}
+            public void blip(){navigationSound(2);}
+            public void stage(boolean on){if(android.os.Build.VERSION.SDK_INT>=31&&wallpaper!=null)wallpaper.setRenderEffect(on?android.graphics.RenderEffect.createBlurEffect(18,18,android.graphics.Shader.TileMode.CLAMP):null);}
+            public SharedPreferences prefs(){return prefs;}
+            public String configJson(){return FamilyConfig.giftPlayersJson();}
+        });
+        spinner.setTag("gift");
+        o.addView(spinner,new FrameLayout.LayoutParams(-1,-1));
+        spinner.intro();
+    }
+    private void editGiftPlayers(){GiftOdds.Roster r=giftRoster();ArrayList<Double> weights=new ArrayList<>();for(double w:r.weight)weights.add(w);showGiftPlayers(new ArrayList<>(r.names),weights,0);}
+    private void showGiftPlayers(ArrayList<String> names,ArrayList<Double> weights){showGiftPlayers(names,weights,0);}
+    private void showGiftPlayers(ArrayList<String> names,ArrayList<Double> weights,int focusAt){
+        FrameLayout o=openOverlay(0xA6000000);
+        FrameLayout panel=new FrameLayout(this);panel.setBackground(shape(0xF51C1C1E,24));panel.setElevation(px(24));
+        int rows=Math.min(names.size()+4,8);float h=74+rows*46+18;
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(px(460),px(h));lp.gravity=Gravity.CENTER;o.addView(panel,lp);
+        panel.addView(text("Gift players",20,Color.WHITE,"sans-serif-medium"),pos(412,28,24,20));
+        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);panel.addView(list,pos(460,h-62,0,56));
+        double sum=0;for(double w:weights)sum+=w;
+        View first=null;
+        for(int i=0;i<names.size();i++){
+            final int index=i;
+            TextView row=(TextView)menuRow(list,names.get(i)+"    "+GiftOdds.oddsLabel(weights.get(i),sum)+"    ‹ ›",false,()->editGiftName(names,weights,index));
+            row.setOnKeyListener((v,key,e)->{
+                if(e.getAction()!=KeyEvent.ACTION_DOWN)return false;
+                if(key!=KeyEvent.KEYCODE_DPAD_LEFT&&key!=KeyEvent.KEYCODE_DPAD_RIGHT)return false;
+                weights.set(index,GiftOdds.stepOdds(weights.get(index),key==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1));
+                showGiftPlayers(names,weights,index);
+                return true;
+            });
+            if(i==focusAt||first==null)first=row;
+        }
+        if(names.size()<GiftRound.MAX)menuRow(list,"Add a player",false,()->{names.add(nextGiftName(names));weights.add(2.0);editGiftName(names,weights,names.size()-1);});
+        if(names.size()>2)menuRow(list,"Remove last",false,()->{names.remove(names.size()-1);weights.remove(weights.size()-1);showGiftPlayers(names,weights);});
+        menuRow(list,"Use names from family.json",false,()->{prefs.edit().remove("gift_names").remove("gift_weights").remove("gift_taken").remove("gift_last").apply();showPage("settings",false);controlsFocus(giftNamesRow);});
+        View done=menuRow(list,"Done",false,()->saveGiftNames(names,weights));
+        if(first==null)first=done;
+        View focus=first;root.post(()->focus.requestFocus());
+    }
+    private String nextGiftName(ArrayList<String> names){for(int n=1;n<30;n++){String candidate="Player "+n;if(!names.contains(candidate))return candidate;}return "Player";}
+    private void saveGiftNames(ArrayList<String> names,ArrayList<Double> weights){
+        ArrayList<String> clean=GiftRound.names(names);
+        double[] w=new double[clean.size()];
+        for(int i=0;i<clean.size();i++){int at=names.indexOf(clean.get(i));w[i]=at>=0&&at<weights.size()?GiftOdds.clamp(weights.get(at)):1;}
+        GiftRound.Tally t=GiftRound.Tally.load(prefs.getString("gift_counts",""),prefs.getString("gift_been",""));
+        GiftRound.prune(t.been,clean);
+        int[] taken=GiftOdds.loadTaken(prefs.getString("gift_taken",""),names);
+        int[] kept=new int[clean.size()];
+        for(int i=0;i<clean.size();i++){int at=names.indexOf(clean.get(i));if(at>=0&&at<taken.length)kept[i]=taken[at];}
+        prefs.edit().putString("gift_names",GiftRound.join(clean)).putString("gift_weights",GiftOdds.joinWeights(w)).putString("gift_been",t.beenText()).putString("gift_taken",GiftOdds.saveTaken(clean,kept)).apply();
+        showPage("settings",false);controlsFocus(giftNamesRow);
+    }
+    private void editGiftName(ArrayList<String> names,ArrayList<Double> weights,int index){
+        FrameLayout o=openOverlay(0xA6000000);
+        FrameLayout panel=new FrameLayout(this);panel.setBackground(shape(0xF51C1C1E,24));panel.setElevation(px(24));
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(px(440),px(232));lp.gravity=Gravity.CENTER;o.addView(panel,lp);
+        panel.addView(text("Player name",22,Color.WHITE,"sans-serif-medium"),pos(392,30,24,24));
+        panel.addView(text("Shown on the wheel. Leave the real names for this TV.",13,0xB3FFFFFF,"sans-serif"),pos(392,20,24,58));
+        EditText field=new EditText(this);field.setSingleLine(true);field.setText(names.get(index));field.setSelection(field.getText().length());
+        field.setTextColor(Color.WHITE);field.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,px(17));
+        field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(18)});field.setPadding(px(16),0,px(16),0);
+        field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE|android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        field.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        Runnable ring=()->{GradientDrawable bg=shape(0x1FFFFFFF,12);if(field.hasFocus())bg.setStroke(px(1.5f),Color.WHITE);field.setBackground(bg);};ring.run();
+        field.setOnFocusChangeListener((v,f)->ring.run());
+        panel.addView(field,pos(392,46,24,90));
+        Runnable save=()->{String s=field.getText().toString().trim();
+            if(!s.isEmpty()&&!s.equals(names.get(index))&&names.contains(s)){Toast.makeText(this,"That name is already on the wheel.",Toast.LENGTH_SHORT).show();return;}
+            if(!s.isEmpty())names.set(index,s);
+            ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(),0);
+            showGiftPlayers(names,weights);};
+        field.setOnEditorActionListener((v,action,e)->{if(action==android.view.inputmethod.EditorInfo.IME_ACTION_DONE){save.run();return true;}return false;});
+        LinearLayout buttons=new LinearLayout(this);buttons.setOrientation(LinearLayout.HORIZONTAL);panel.addView(buttons,pos(392,42,24,166));
+        LinearLayout a=new LinearLayout(this),b=new LinearLayout(this);a.setOrientation(LinearLayout.VERTICAL);b.setOrientation(LinearLayout.VERTICAL);
+        buttons.addView(a,new LinearLayout.LayoutParams(px(names.size()>2?120:180),-1));
+        LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(px(120),-1);gap.leftMargin=px(10);buttons.addView(b,gap);
+        TextView doneBtn=(TextView)menuRow(a,"Save",false,save);doneBtn.setGravity(Gravity.CENTER);
+        if(names.size()>2){TextView drop=(TextView)menuRow(b,"Remove",false,()->{names.remove(index);weights.remove(index);showGiftPlayers(names,weights);});drop.setGravity(Gravity.CENTER);}
+        else{TextView cancel=(TextView)menuRow(b,"Cancel",false,()->showGiftPlayers(names,weights));cancel.setGravity(Gravity.CENTER);}
+        root.post(()->field.requestFocus());
+    }
     private void caption(LinearLayout list,String label,boolean first){
         TextView c=text(label,13,ink(0x99),"sans-serif-medium");c.setPadding(px(10),0,0,0);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,px(20));lp.topMargin=px(first?0:12);lp.bottomMargin=px(6);list.addView(c,lp);
     }
-    private ScrollView settingsScroll;private ValueAnimator settingsGlide;private int widgetsRow;
+    private ScrollView settingsScroll;private ValueAnimator settingsGlide;private int widgetsRow,giftNamesRow,giftLevelRow,giftResetRow;
     /** Scrolls the settings list so the focused row, with room for its lift and shadow (and its group's caption
      *  above the first row of a group), clears the faded edges. */
     private void reveal(View row){
@@ -1104,12 +1256,12 @@ public final class MainActivity extends Activity {
         if(toggle!=null){row.addView(track,pos(40,24,418,9));row.addView(knob,pos(20,20,420,11));}
         Runnable paint=()->{boolean f=row.hasFocus();row.setBackground(shape(f?0xFAFFFFFF:light?0x8CFFFFFF:0x14FFFFFF,14));name.setTextColor(f?0xFF111827:ink(0xFF));
             if(detail!=null)detail.setTextColor(f?0xFF5B6472:ink(0x99));
-            if(toggle!=null){boolean on=toggle.equals("motion")?motion():prefs.getBoolean(toggle,true);track.setBackground(shape(on?0xFF34C759:f||light?0x2E111827:0x33FFFFFF,12));knob.setBackground(shape(Color.WHITE,10));knob.setElevation(px(1.5f));
+            if(toggle!=null){boolean on=switched(toggle);track.setBackground(shape(on?0xFF34C759:f||light?0x2E111827:0x33FFFFFF,12));knob.setBackground(shape(Color.WHITE,10));knob.setElevation(px(1.5f));
                 float x=on?px(16):0;knob.animate().cancel();if(motion())knob.animate().translationX(x).setDuration(260).setInterpolator(spring).start();else knob.setTranslationX(x);}};
         paint.run();
         row.setOnFocusChangeListener((v,f)->{paint.run();row.animate().cancel();if(motion())row.animate().scaleX(f?1.02f:1).scaleY(f?1.02f:1).setDuration(300).setInterpolator(spring).start();else{row.setScaleX(1);row.setScaleY(1);}row.setElevation(px(f?10:0));if(f){onFocus.run();navigationSound(parent.indexOfChild(row));reveal(row);}});
         row.setOnClickListener(v->{sound();
-            if(toggle!=null){boolean on=toggle.equals("motion")?motion():prefs.getBoolean(toggle,true);prefs.edit().putBoolean(toggle,!on).apply();
+            if(toggle!=null){boolean on=switched(toggle);prefs.edit().putBoolean(toggle,!on).apply();
                 if(toggle.equals("clock"))clock.setVisibility(!on?View.VISIBLE:View.GONE);paint.run();}
             action.run();});
         row.setContentDescription(title);
@@ -1139,7 +1291,7 @@ public final class MainActivity extends Activity {
         Tile(App item,int number) {
             super(MainActivity.this);app=item;index=number;
             setClipChildren(false);setClipToPadding(false);setFocusable(true);setFocusableInTouchMode(true);setSoundEffectsEnabled(false);
-            setContentDescription(app.label+". OK: open. Hold OK: organize app.");
+            setContentDescription(GIFT_PKG.equals(app.pkg)?"Gift spinner. OK to open.":app.label+". OK: open. Hold OK: organize app.");
             face=new FrameLayout(MainActivity.this);GradientDrawable faceBg=shape(app.color,TILE_R);faceBg.setStroke(Math.max(1,px(.8f)),0x33FFFFFF);face.setBackground(faceBg);face.setClipToOutline(true);face.setElevation(px(2));face.setCameraDistance(px(900));
             art=new Art(app);face.addView(art,new FrameLayout.LayoutParams(-1,-1));
             light=new Shine();light.setAlpha(0);face.addView(light,new FrameLayout.LayoutParams(-1,-1));
@@ -1165,7 +1317,7 @@ public final class MainActivity extends Activity {
                 }
             });
             setOnClickListener(v->launch(app));
-            setOnLongClickListener(v->{sound();appMenu(app);return true;});
+            setOnLongClickListener(v->{if(GIFT_PKG.equals(app.pkg)){openGift();return true;}sound();appMenu(app);return true;});
             setOnKeyListener((v,key,e)-> {
                 if(key==KeyEvent.KEYCODE_DPAD_CENTER || key==KeyEvent.KEYCODE_ENTER) {
                     movement.press(e.getAction()==KeyEvent.ACTION_DOWN);return false;
@@ -1270,6 +1422,8 @@ public final class MainActivity extends Activity {
                 needle.reset();needle.moveTo(cx,cy+px(21));needle.lineTo(cx+px(5),cy);needle.lineTo(cx-px(5),cy);needle.close();p.setColor(0xFF42677F);c.drawPath(needle,p);c.restore();
             } else if(pkg.equals("com.google.android.vending") || pkg.equals("com.android.vending")) {
                 drawIcon(c,app.icon,47);
+            } else if(pkg.equals(GIFT_PKG)) {
+                drawGift(c,w,h);
             } else if(app.banner!=null) {
                 float ratio=Math.max(w/app.banner.getWidth(),h/app.banner.getHeight());
                 float bw=app.banner.getWidth()*ratio,bh=app.banner.getHeight()*ratio;
@@ -1279,6 +1433,16 @@ public final class MainActivity extends Activity {
             bounds.set(0,0,w,h);c.drawRoundRect(bounds,px(TILE_R),px(TILE_R),p);p.setShader(null);
         }
         private void drawIcon(Canvas c,Bitmap icon,float size) {float s=px(size);bounds.set((getWidth()-s)/2,(getHeight()-s)/2,(getWidth()+s)/2,(getHeight()+s)/2);p.setAlpha(255);c.drawBitmap(icon,null,bounds,p);}
+        /** A wrapped present, drawn like the other home-row marks. No bitmap, so the tile stays in the repo. */
+        private void drawGift(Canvas c,float w,float h){
+            float cx=w/2f,cy=h/2f+px(2);p.setShader(null);p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFFFFD56A);bounds.set(cx-px(22),cy-px(8),cx+px(22),cy+px(16));c.drawRoundRect(bounds,px(3),px(3),p);
+            p.setColor(0xFFE4453A);c.drawRect(cx-px(3),cy-px(8),cx+px(3),cy+px(16),p);c.drawRect(cx-px(22),cy-px(1),cx+px(22),cy+px(5),p);
+            p.setColor(0xFFFFE7A3);bounds.set(cx-px(24),cy-px(16),cx+px(24),cy-px(7));c.drawRoundRect(bounds,px(2),px(2),p);
+            p.setColor(0xFFE4453A);c.drawRect(cx-px(3),cy-px(16),cx+px(3),cy-px(7),p);
+            c.drawCircle(cx-px(7),cy-px(20),px(5),p);c.drawCircle(cx+px(7),cy-px(20),px(5),p);
+            p.setStyle(Paint.Style.FILL);
+        }
     }
 
     /** A separate compositor layer keeps the icon display list static during focus. */
