@@ -950,18 +950,18 @@ public final class MainActivity extends Activity {
         controls.add(option(list,"Open gift spinner",()->"Play",null,this::openGift,
             ()->preview(0,"Gift spinner","A full-screen wheel for Christmas morning. OK spins, Back closes. Home shows a Gifts tile from Christmas Eve through December 26. Apps has it every day.")));
         giftNamesRow=controls.size();
-        controls.add(option(list,"Players",()->{ArrayList<String> n=giftNames();return n.size()<=3?String.join(", ",n):n.size()+" players";},null,this::editGiftPlayers,
-            ()->preview(0,"Players","Who can land on the wheel. Saved on this TV, and a build can set launcher.giftPlayers in family.json. If neither is set, the wheel says Player 1 and Player 2.")));
+        controls.add(option(list,"Players",this::giftNamesLabel,null,this::editGiftPlayers,
+            ()->preview(0,"Players","Who is on the wheel, and their odds. Left and Right set Low, Normal, High or Extra. A build can set launcher.giftPlayers in family.json as names, or as name and weight. Weights are relative: 32, 28, 20, 20 is about 32 percent.")));
         controls.add(option(list,"Fair turns",null,"gift_fair",()->{},
-            ()->preview(0,"Fair turns","On: a player who was just picked waits until everyone else has had a turn. Off: every spin is pure random.")));
+            ()->preview(0,"Fair turns","On: turns follow the odds, nobody waits long, and the same player is not picked twice in a row unless they are the only one due. Off: every spin is random, using those same odds.")));
         controls.add(option(list,"Trivia questions",null,"gift_trivia",()->{},
-            ()->preview(0,"Trivia questions","After the wheel stops, that player gets a Christmas or winter question. A right answer celebrates. A miss shows the answer, and they still unwrap a gift.")));
+            ()->preview(0,"Trivia questions","After the wheel stops, that player gets a Christmas or winter question on a 20-second clock. A right answer celebrates. A miss or a timeout shows the answer, and they still unwrap a gift.")));
         giftLevelRow=controls.size();
         controls.add(option(list,"Trivia level",this::giftLevelLabel,null,this::giftLevelMenu,
             ()->preview(0,"Trivia level","Easy, medium, or mixed. A question is not asked again until the others at that level have been used.")));
         giftResetRow=controls.size();
         controls.add(option(list,"Reset gift tally",()->"Clear",null,this::resetGiftTally,
-            ()->preview(0,"Reset gift tally","The count of gifts opened stays on this TV when it sleeps. Clear it to start over.")));
+            ()->preview(0,"Reset gift tally","Clears the gift counts and the fair-turn balance. Both stay on this TV when it sleeps.")));
         caption(list,"Home",false);
         widgetsRow=controls.size();
         controls.add(option(list,"Home widgets",this::widgetSummary,null,this::widgetEditor,
@@ -985,56 +985,76 @@ public final class MainActivity extends Activity {
     private boolean switched(String toggle){if(toggle.equals("motion"))return motion();return prefs.getBoolean(toggle,!toggle.equals("gift_trivia"));}
     private static final String[] GIFT_LEVELS={"easy","medium","mixed"};
     private static final String[] GIFT_LEVEL_LABELS={"Easy","Medium","Mixed"};
-    private ArrayList<String> giftNames(){return GiftRound.resolve(prefs.getString("gift_names",""),FamilyConfig.giftPlayers());}
+    private GiftOdds.Roster giftRoster(){return GiftOdds.resolve(prefs.getString("gift_names",""),prefs.getString("gift_weights",""),FamilyConfig.giftPlayersJson());}
+    private String giftNamesLabel(){GiftOdds.Roster r=giftRoster();if(r.names.size()>2)return r.names.size()+" players";StringBuilder sb=new StringBuilder();double sum=r.sum();for(int i=0;i<r.names.size();i++){if(i>0)sb.append("  ");sb.append(r.names.get(i)).append(" ").append(GiftOdds.oddsLabel(r.weight[i],sum));}return sb.toString();}
     private App giftEntry(){App app=new App();app.pkg=GIFT_PKG;app.label="Gifts";app.description="Spin the wheel and take turns unwrapping a gift.";app.tag="CHRISTMAS MORNING";app.color=0xFF7A1A28;return app;}
     private String giftLevelLabel(){return GIFT_LEVEL_LABELS[giftLevelIndex()];}
     private int giftLevelIndex(){int i=Arrays.asList(GIFT_LEVELS).indexOf(prefs.getString("gift_level","easy"));return Math.max(0,i);}
     private void giftLevelMenu(){menu("Trivia level",GIFT_LEVEL_LABELS,giftLevelIndex(),choice->{prefs.edit().putString("gift_level",GIFT_LEVELS[choice]).apply();showPage("settings",false);controlsFocus(giftLevelRow);});}
-    private void resetGiftTally(){menu("Reset gift tally",new String[]{"Clear the counts","Keep them"},1,choice->{if(choice==0)prefs.edit().remove("gift_counts").remove("gift_been").apply();showPage("settings",false);controlsFocus(giftResetRow);});}
+    private void resetGiftTally(){menu("Reset gift tally",new String[]{"Clear the counts","Keep them"},1,choice->{if(choice==0)prefs.edit().remove("gift_counts").remove("gift_been").remove("gift_taken").remove("gift_last").apply();showPage("settings",false);controlsFocus(giftResetRow);});}
     private void openGift(){
         if(overlay!=null&&overlay.findViewWithTag("gift")!=null)return;
         sound();
         FrameLayout o=openOverlay(0x00000000);
         GiftSpinner spinner=new GiftSpinner(this,new GiftSpinner.Host(){
-            public float unit(){return unit;}
             public boolean motion(){return MainActivity.this.motion();}
             public void tick(float rate){if(prefs.getBoolean("sound",true)&&sonic!=null)sonic.tick(rate);}
             public void chime(){if(prefs.getBoolean("sound",true)&&sonic!=null)sonic.chime();}
+            public void fanfare(){if(prefs.getBoolean("sound",true)&&sonic!=null)sonic.fanfare();}
+            public void soft(){if(prefs.getBoolean("sound",true)&&sonic!=null)sonic.soft();}
             public void blip(){navigationSound(2);}
+            public void stage(boolean on){if(android.os.Build.VERSION.SDK_INT>=31&&wallpaper!=null)wallpaper.setRenderEffect(on?android.graphics.RenderEffect.createBlurEffect(18,18,android.graphics.Shader.TileMode.CLAMP):null);}
             public SharedPreferences prefs(){return prefs;}
-            public java.util.List<String> configPlayers(){return FamilyConfig.giftPlayers();}
+            public String configJson(){return FamilyConfig.giftPlayersJson();}
         });
         spinner.setTag("gift");
         o.addView(spinner,new FrameLayout.LayoutParams(-1,-1));
         spinner.intro();
     }
-    private void editGiftPlayers(){showGiftPlayers(new ArrayList<>(giftNames()));}
-    private void showGiftPlayers(ArrayList<String> names){
-        ArrayList<String> items=new ArrayList<>();
-        for(String n:names)items.add(n);
-        int add=-1,remove=-1;
-        if(names.size()<GiftRound.MAX){add=items.size();items.add("Add a player");}
-        if(names.size()>2){remove=items.size();items.add("Remove last");}
-        int useConfig=items.size();items.add("Use names from family.json");
-        int done=items.size();items.add("Done");
-        final int addI=add,removeI=remove;
-        menu("Gift players",items.toArray(new String[0]),-1,index->{
-            if(index==addI){names.add(nextGiftName(names));editGiftName(names,names.size()-1);}
-            else if(index==removeI){names.remove(names.size()-1);showGiftPlayers(names);}
-            else if(index==useConfig){prefs.edit().remove("gift_names").apply();showPage("settings",false);controlsFocus(giftNamesRow);}
-            else if(index==done)saveGiftNames(names);
-            else if(index<names.size())editGiftName(names,index);
-        });
+    private void editGiftPlayers(){GiftOdds.Roster r=giftRoster();ArrayList<Double> weights=new ArrayList<>();for(double w:r.weight)weights.add(w);showGiftPlayers(new ArrayList<>(r.names),weights,0);}
+    private void showGiftPlayers(ArrayList<String> names,ArrayList<Double> weights){showGiftPlayers(names,weights,0);}
+    private void showGiftPlayers(ArrayList<String> names,ArrayList<Double> weights,int focusAt){
+        FrameLayout o=openOverlay(0xA6000000);
+        FrameLayout panel=new FrameLayout(this);panel.setBackground(shape(0xF51C1C1E,24));panel.setElevation(px(24));
+        int rows=Math.min(names.size()+4,8);float h=74+rows*46+18;
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(px(460),px(h));lp.gravity=Gravity.CENTER;o.addView(panel,lp);
+        panel.addView(text("Gift players",20,Color.WHITE,"sans-serif-medium"),pos(412,28,24,20));
+        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);panel.addView(list,pos(460,h-62,0,56));
+        double sum=0;for(double w:weights)sum+=w;
+        View first=null;
+        for(int i=0;i<names.size();i++){
+            final int index=i;
+            TextView row=(TextView)menuRow(list,names.get(i)+"    "+GiftOdds.oddsLabel(weights.get(i),sum)+"    ‹ ›",false,()->editGiftName(names,weights,index));
+            row.setOnKeyListener((v,key,e)->{
+                if(e.getAction()!=KeyEvent.ACTION_DOWN)return false;
+                if(key!=KeyEvent.KEYCODE_DPAD_LEFT&&key!=KeyEvent.KEYCODE_DPAD_RIGHT)return false;
+                weights.set(index,GiftOdds.stepOdds(weights.get(index),key==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1));
+                showGiftPlayers(names,weights,index);
+                return true;
+            });
+            if(i==focusAt||first==null)first=row;
+        }
+        if(names.size()<GiftRound.MAX)menuRow(list,"Add a player",false,()->{names.add(nextGiftName(names));weights.add(2.0);editGiftName(names,weights,names.size()-1);});
+        if(names.size()>2)menuRow(list,"Remove last",false,()->{names.remove(names.size()-1);weights.remove(weights.size()-1);showGiftPlayers(names,weights);});
+        menuRow(list,"Use names from family.json",false,()->{prefs.edit().remove("gift_names").remove("gift_weights").remove("gift_taken").remove("gift_last").apply();showPage("settings",false);controlsFocus(giftNamesRow);});
+        View done=menuRow(list,"Done",false,()->saveGiftNames(names,weights));
+        if(first==null)first=done;
+        View focus=first;root.post(()->focus.requestFocus());
     }
     private String nextGiftName(ArrayList<String> names){for(int n=1;n<30;n++){String candidate="Player "+n;if(!names.contains(candidate))return candidate;}return "Player";}
-    private void saveGiftNames(ArrayList<String> names){
+    private void saveGiftNames(ArrayList<String> names,ArrayList<Double> weights){
         ArrayList<String> clean=GiftRound.names(names);
+        double[] w=new double[clean.size()];
+        for(int i=0;i<clean.size();i++){int at=names.indexOf(clean.get(i));w[i]=at>=0&&at<weights.size()?GiftOdds.clamp(weights.get(at)):1;}
         GiftRound.Tally t=GiftRound.Tally.load(prefs.getString("gift_counts",""),prefs.getString("gift_been",""));
         GiftRound.prune(t.been,clean);
-        prefs.edit().putString("gift_names",GiftRound.join(clean)).putString("gift_been",t.beenText()).apply();
+        int[] taken=GiftOdds.loadTaken(prefs.getString("gift_taken",""),names);
+        int[] kept=new int[clean.size()];
+        for(int i=0;i<clean.size();i++){int at=names.indexOf(clean.get(i));if(at>=0&&at<taken.length)kept[i]=taken[at];}
+        prefs.edit().putString("gift_names",GiftRound.join(clean)).putString("gift_weights",GiftOdds.joinWeights(w)).putString("gift_been",t.beenText()).putString("gift_taken",GiftOdds.saveTaken(clean,kept)).apply();
         showPage("settings",false);controlsFocus(giftNamesRow);
     }
-    private void editGiftName(ArrayList<String> names,int index){
+    private void editGiftName(ArrayList<String> names,ArrayList<Double> weights,int index){
         FrameLayout o=openOverlay(0xA6000000);
         FrameLayout panel=new FrameLayout(this);panel.setBackground(shape(0xF51C1C1E,24));panel.setElevation(px(24));
         FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(px(440),px(232));lp.gravity=Gravity.CENTER;o.addView(panel,lp);
@@ -1052,15 +1072,15 @@ public final class MainActivity extends Activity {
             if(!s.isEmpty()&&!s.equals(names.get(index))&&names.contains(s)){Toast.makeText(this,"That name is already on the wheel.",Toast.LENGTH_SHORT).show();return;}
             if(!s.isEmpty())names.set(index,s);
             ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(),0);
-            showGiftPlayers(names);};
+            showGiftPlayers(names,weights);};
         field.setOnEditorActionListener((v,action,e)->{if(action==android.view.inputmethod.EditorInfo.IME_ACTION_DONE){save.run();return true;}return false;});
         LinearLayout buttons=new LinearLayout(this);buttons.setOrientation(LinearLayout.HORIZONTAL);panel.addView(buttons,pos(392,42,24,166));
         LinearLayout a=new LinearLayout(this),b=new LinearLayout(this);a.setOrientation(LinearLayout.VERTICAL);b.setOrientation(LinearLayout.VERTICAL);
         buttons.addView(a,new LinearLayout.LayoutParams(px(names.size()>2?120:180),-1));
         LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(px(120),-1);gap.leftMargin=px(10);buttons.addView(b,gap);
         TextView doneBtn=(TextView)menuRow(a,"Save",false,save);doneBtn.setGravity(Gravity.CENTER);
-        if(names.size()>2){TextView drop=(TextView)menuRow(b,"Remove",false,()->{names.remove(index);showGiftPlayers(names);});drop.setGravity(Gravity.CENTER);}
-        else{TextView cancel=(TextView)menuRow(b,"Cancel",false,()->showGiftPlayers(names));cancel.setGravity(Gravity.CENTER);}
+        if(names.size()>2){TextView drop=(TextView)menuRow(b,"Remove",false,()->{names.remove(index);weights.remove(index);showGiftPlayers(names,weights);});drop.setGravity(Gravity.CENTER);}
+        else{TextView cancel=(TextView)menuRow(b,"Cancel",false,()->showGiftPlayers(names,weights));cancel.setGravity(Gravity.CENTER);}
         root.post(()->field.requestFocus());
     }
     private void caption(LinearLayout list,String label,boolean first){

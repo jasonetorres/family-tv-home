@@ -96,21 +96,42 @@ The holiday artwork is original, generated for this project. See `launcher/WALLP
 
 ## Gift spinner
 
-On Christmas morning the family takes turns unwrapping gifts. A full-screen wheel spins, eases to a stop, and lands on one player. That player unwraps a gift. With **Fair turns** on (the default), someone who was just picked waits until everyone else has had a turn. Turn it off for a pure random spin. A tally of gifts opened stays on the TV when the app closes or the screen sleeps. **Settings → Reset gift tally** clears it.
+On Christmas morning the family takes turns unwrapping gifts. A full-screen wheel fills the TV: gold rim, chasing bulbs, a present in the hub, and a pointer that ticks as it slows. It lands on one player, their name slams in, and a present pops open. With **Fair turns** on (the default), the turns follow each player's odds, nobody waits long, and the same player is not picked twice in a row unless they are the only one the balance still owes. Turn it off for a pure random spin that uses the same odds. The slice sizes match the odds. A tally of gifts opened, shown as little stacks on stockings, stays on the TV when the app closes or the screen sleeps. **Settings → Reset gift tally** clears the counts and the fair-turn balance.
 
 ![Gift spinner](docs/screenshots/gift-spinner.jpg)
 
-The wheel is operated with the remote: **OK** spins, **Back** closes. Nothing else on the page takes the arrows while it is open.
+The wheel is operated with the remote: **OK** spins, **Back** closes. Trivia answers are four big tiles; **Up**, **Down**, **Left** and **Right** move between them.
 
 **When it appears.** From Christmas Eve through December 26, Home shows a **Gifts** tile in the top row of apps. Any other day, open it from the **Apps** tab (the Gifts tile is first) or from **Settings → Open gift spinner**, so you can try it before the morning.
 
-**Players.** **Settings → Players** edits the names on this TV. A build can also set `launcher.giftPlayers` in `config/family.json`. If neither is set, the wheel uses Player 1 and Player 2. Names are not baked into the app.
+**Players and odds.** **Settings → Players** edits the names on this TV. **Left** and **Right** set that player's odds to Low, Normal, High, or Extra (relative weights 1, 2, 3, and 5). A build can also set `launcher.giftPlayers` in `config/family.json`. A list of names gives everyone equal odds:
 
-**Trivia.** **Settings → Trivia questions** turns it on. After the wheel stops, that player gets a multiple-choice Christmas or winter question. **Up** and **Down** move, **OK** answers. A right answer gets a short celebration. A miss shows the answer, and they still unwrap a gift. **Trivia level** is Easy, Medium, or Mixed. The bank has more than 60 questions in `launcher/res/raw/gift_trivia.txt`. A question is not repeated until the others at that level have been asked. The questions are secular and checked against ordinary reference facts.
+```json
+"giftPlayers": ["Player 1", "Player 2"]
+```
+
+Objects set a relative weight. These four add up to 100, so the wheel is about 32%, 28%, 20%, and 20%:
+
+```json
+"giftPlayers": [
+  {"name": "Player 1", "weight": 32},
+  {"name": "Player 2", "weight": 28},
+  {"name": "Player 3", "weight": 20},
+  {"name": "Player 4", "weight": 20}
+]
+```
+
+Settings on the TV overrides the file. If neither is set, the wheel uses Player 1 and Player 2 at equal odds. Names are not baked into the app.
+
+**Trivia.** **Settings → Trivia questions** turns it on. After the wheel stops, that player gets a Christmas or winter question on a 20-second ring. **OK** answers. A right answer celebrates. A miss, or the clock running out, shows the answer, and they still unwrap a gift. **Trivia level** is Easy, Medium, or Mixed. The bank has more than 60 questions in `launcher/res/raw/gift_trivia.txt`. A question is not repeated until the others at that level have been asked. The questions are secular and checked against ordinary reference facts.
 
 **Sound.** The wheel ticks as it turns and plays a small chord when it lands. That follows **Settings → Navigation sounds**. Turn navigation sounds off to mute the spinner.
 
 ![Trivia](docs/screenshots/gift-trivia.jpg)
+
+![Winner](docs/screenshots/gift-reveal.jpg)
+
+The stills are frames of the same drawing the TV uses, with Player 1–4 and the example odds above.
 
 These stills are rendered with placeholder names, the same way as the holiday pictures. To preview Christmas morning, or to open the spinner on any date:
 
@@ -155,7 +176,7 @@ That copies `config/family.example.json` to `config/family.json` (gitignored) an
 | `launcher.hiddenApps` | Filtered out of the row and the All apps grid. Not disabled. |
 | `launcher.factPack` | `general` or `space`. |
 | `launcher.seasonal` | Holiday theme default: `true` turns it on in season, `false` leaves it off until you switch Holiday mode on in Settings. See [Holiday theme](#holiday-theme). |
-| `launcher.giftPlayers` | Names on the gift wheel, such as `["Player 1", "Player 2"]`. Settings on the TV overrides this. If the list is missing, the wheel uses Player 1 and Player 2. See [Gift spinner](#gift-spinner). |
+| `launcher.giftPlayers` | Names on the gift wheel, or objects `{"name","weight"}`. Weights are relative (32, 28, 20, 20 is about 32%). A list of strings keeps everyone equal. Settings on the TV overrides this. If the list is missing, the wheel uses Player 1 and Player 2. See [Gift spinner](#gift-spinner). |
 | `tv.address` | `adb` host:port. The example `192.0.2.10:5555` is a documentation placeholder. |
 
 The example names (Example family, Alex, Sam, Riley, Example City) are placeholders.
@@ -239,7 +260,7 @@ The script fails if strings from the private setup that this repo was cleaned fr
 - **Wallpapers.** Photo set: CC0, listed in `launcher/WALLPAPER_CREDITS.txt`. Illustrated live-weather and holiday art: original generated images for this project.
 - **Launcher earcons** `soft_step.wav` and `soft_open.wav`: original sounds from upstream Luma (`launcher/tools/generate_sounds.py`). `gift_tick.wav` and `gift_chime.wav` are original tones in the same file, for the gift wheel.
 - **Notes and ticker sounds:** original synthesized tones from `scripts/make_sounds.py`, CC0. The cheer is a chord, not a stadium recording.
-- **Fonts.** Patrick Hand and Caveat, SIL Open Font License (`notes/OFL-*.txt`). Permanent Marker, Apache-2.0 (`notes/LICENSE-PermanentMarker.txt`). Bangers, SIL Open Font License (`ticker/OFL-Bangers.txt`).
+- **Fonts.** Patrick Hand and Caveat, SIL Open Font License (`notes/OFL-*.txt`). Permanent Marker, Apache-2.0 (`notes/LICENSE-PermanentMarker.txt`). Bangers, SIL Open Font License (`ticker/OFL-Bangers.txt`). Lilita One, SIL Open Font License (`launcher/OFL-LilitaOne.txt`), used on the gift wheel.
 - **Santa route fixture:** Apache-2.0, Copyright Google LLC. See `where/SANTA_NOTES.md`.
 - **Land outline** in the travel app is a simplified coastline for the map.
 - **Weather data:** [Open-Meteo](https://open-meteo.com/).

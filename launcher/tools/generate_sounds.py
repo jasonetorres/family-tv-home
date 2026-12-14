@@ -78,6 +78,28 @@ def gift_sounds():
         v *= min(1.0, t / 0.006) * min(1.0, max(0.0, (seconds - t) / 0.04))
         chime.append(v * 0.85)
     write_pcm('gift_chime', chime)
+    seconds = 1.15
+    notes = ((523.25, 0, 0.22), (659.25, 0.08, 0.2), (783.99, 0.16, 0.2), (1046.5, 0.26, 0.28), (1318.5, 0.40, 0.22), (1568, 0.52, 0.16))
+    fan = []
+    for i in range(round(RATE * seconds)):
+        t = i / RATE
+        v = 0.0
+        for freq, delay, amp in notes:
+            u = t - delay
+            if u >= 0:
+                v += amp * math.sin(2 * math.pi * freq * u) * math.exp(-u / 0.28)
+        v *= min(1.0, t / 0.01) * min(1.0, max(0.0, (seconds - t) / 0.05))
+        fan.append(v * 0.55)
+    write_pcm('gift_fanfare', fan)
+    soft = []
+    sec = 0.55
+    for i in range(round(RATE * sec)):
+        t = i / RATE
+        v = 0.22 * math.sin(2 * math.pi * 392 * t) * math.exp(-t / 0.22)
+        v += 0.16 * math.sin(2 * math.pi * 311 * max(0, t - 0.12)) * math.exp(-max(0, t - 0.12) / 0.25)
+        v *= min(1.0, t / 0.01)
+        soft.append(v)
+    write_pcm('gift_soft', soft)
 
 
 gift_sounds()

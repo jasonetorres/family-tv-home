@@ -45,31 +45,85 @@ public final class GiftLogicTest {
     }
 
     static void fairAndRandom() {
-        List<String> players = Arrays.asList("Player 1", "Player 2", "Player 3", "Player 4");
-        LinkedHashSet<String> been = new LinkedHashSet<>();
+        double[] even = {1, 1, 1, 1};
+        int[] taken = new int[4];
+        int[] last = {-1};
         Random rng = new Random(4);
-        for (int round = 0; round < 3; round++) {
-            Set<String> seen = new HashSet<>();
-            for (int i = 0; i < players.size(); i++) {
-                int index = GiftRound.pick(players, been, true, rng);
-                check(!seen.contains(players.get(index)), "fair round " + round + " repeated " + players.get(index));
-                seen.add(players.get(index));
-                GiftRound.commit(been, players, index, true);
+        for (int round = 0; round < 6; round++) {
+            boolean[] seen = new boolean[4];
+            int prev = last[0];
+            for (int i = 0; i < 4; i++) {
+                int index = GiftOdds.pickFair(even, taken, last, rng);
+                check(!seen[index], "equal fair round " + round + " repeated a player");
+                check(index != prev, "equal fair picked the same player twice in a row");
+                seen[index] = true;
+                prev = index;
             }
-            check(seen.size() == 4, "a fair round visits everyone");
         }
-        boolean repeat = false;
+        double[] w = {32, 28, 20, 20};
+        int n = 12000;
+        int[] randomHits = new int[4];
+        rng = new Random(11);
         int prev = -1;
-        been.clear();
-        rng = new Random(2);
-        for (int i = 0; i < 40; i++) {
-            int index = GiftRound.pick(players.subList(0, 2), been, false, rng);
-            if (index == prev) repeat = true;
-            prev = index;
-            GiftRound.commit(been, players, index, false);
+        boolean randomRepeat = false;
+        for (int i = 0; i < n; i++) {
+            int p = GiftOdds.pickRandom(w, rng);
+            if (p == prev) randomRepeat = true;
+            prev = p;
+            randomHits[p]++;
         }
-        check(been.isEmpty(), "pure random does not fill the fair-turn set");
-        check(repeat, "pure random can pick the same player twice in a row");
+        check(randomRepeat, "pure random can pick the same player twice in a row");
+        closeEnough(randomHits, w, n, 0.02, "random");
+        int[] fairTaken = new int[4];
+        int[] fairLast = {-1};
+        int[] fairHits = new int[4];
+        int[] gap = new int[4], maxGap = new int[4];
+        int streak = 0, maxStreak = 1, previous = -1;
+        for (int i = 0; i < n; i++) {
+            int p = GiftOdds.pickFair(w, fairTaken, fairLast, rng);
+            fairHits[p]++;
+            streak = p == previous ? streak + 1 : 1;
+            if (streak > maxStreak) maxStreak = streak;
+            previous = p;
+            for (int k = 0; k < 4; k++) {
+                if (k == p) { if (gap[k] > maxGap[k]) maxGap[k] = gap[k]; gap[k] = 0; }
+                else gap[k]++;
+            }
+        }
+        closeEnough(fairHits, w, n, 0.025, "fair");
+        check(maxStreak <= 2, "fair mode streak was " + maxStreak);
+        for (int k = 0; k < 4; k++) check(maxGap[k] <= 14, "player " + k + " waited " + maxGap[k] + " spins");
+        GiftOdds.Wheel wheel = GiftOdds.wheel(w);
+        float heavy = 0, light = 0;
+        for (int i = 0; i < wheel.count; i++) {
+            if (wheel.owner[i] == 0) heavy += wheel.sweep[i];
+            if (wheel.owner[i] == 2) light += wheel.sweep[i];
+        }
+        check(heavy > light * 1.4f, "heavier player gets a bigger slice");
+        float jitter = 0.2f;
+        int wedge = wheel.wedgeFor(0, new Random(1));
+        float end = 15f + wheel.spinDelta(15f, wedge, jitter, 6);
+        check(wheel.at(end) == wedge && wheel.owner[wheel.at(end)] == 0, "weighted spin lands on that player");
+        GiftOdds.Roster parsed = GiftOdds.parseConfig("[{\"name\":\"Player 1\",\"weight\":32},{\"name\":\"Player 2\",\"weight\":28},{\"name\":\"Player 3\",\"weight\":20},{\"name\":\"Player 4\",\"weight\":20}]");
+        check(parsed.names.size() == 4 && Math.abs(parsed.weight[0] - 32) < 0.01 && Math.abs(parsed.weight[3] - 20) < 0.01, "object config");
+        GiftOdds.Roster plain = GiftOdds.parseConfig("[\"Player 1\", \"Player 2\"]");
+        check(plain.names.size() == 2 && plain.weight[0] == 1 && plain.weight[1] == 1, "string config stays weight 1");
+        GiftOdds.Roster saved = GiftOdds.resolve("Player 1\nPlayer 2", "3\n1", "[\"Player 9\"]");
+        check(saved.names.get(0).equals("Player 1") && Math.abs(saved.weight[0] - 3) < 0.01, "saved names win");
+        check(Math.abs(GiftOdds.drama(0f)) < 1e-6 && Math.abs(GiftOdds.drama(1f) - 1f) < 1e-4, "drama ends on the wedge");
+        float peak = 0;
+        for (int i = 0; i <= 100; i++) peak = Math.max(peak, GiftOdds.drama(i / 100f));
+        check(peak > 1.005f, "drama has a near-miss");
+    }
+
+    static void closeEnough(int[] hits, double[] weight, int n, double tol, String mode) {
+        double sum = 0;
+        for (double w : weight) sum += w;
+        for (int i = 0; i < hits.length; i++) {
+            double share = hits[i] / (double) n;
+            double want = weight[i] / sum;
+            check(Math.abs(share - want) <= tol, mode + " share " + i + " was " + share + " wanted " + want);
+        }
     }
 
     static void angles() {
@@ -103,41 +157,49 @@ public final class GiftLogicTest {
         List<String> players = Arrays.asList("Player 1", "Player 2");
         GiftRound.Tally tally = new GiftRound.Tally();
         GiftPlay play = new GiftPlay();
+        GiftOdds.Table odds = new GiftOdds.Table(new double[]{1, 1}, new int[]{0, 0}, -1);
         Random rng = new Random(9);
-        check(play.ok(players, tally.been, true, 0, rng), "OK starts a spin");
+        check(play.ok(players, odds, true, 0, rng), "OK starts a spin");
         int first = play.landed;
         check(play.phase == GiftPlay.Phase.SPIN, "phase is spinning");
-        check(!play.ok(players, tally.been, true, 0, rng), "OK during a spin does not pick again");
+        check(!play.ok(players, odds, true, 0, rng), "OK during a spin does not pick again");
         check(play.landed == first, "the landing stays put");
         GiftTrivia.Q q = GiftTrivia.present(bank.get(0), new Random(1));
         check(play.finishSpin(true, true, tally.been, players, true, tally), "landing awards the gift");
         check(tally.get(players.get(first)) == 1, "tally counts the landing");
         check(play.phase == GiftPlay.Phase.TRIVIA, "trivia follows the wheel");
         play.focus = 0;
-        play.down(4);
-        play.down(4);
-        check(play.focus == 2, "Down moves the answer");
+        play.down();
+        check(play.focus == 2, "Down moves to the tile below");
+        play.right();
+        check(play.focus == 3, "Right moves across the row");
         play.up();
-        check(play.focus == 1, "Up moves the answer");
+        check(play.focus == 1, "Up moves to the tile above");
         int wrong = q.answer == 1 ? 0 : 1;
         play.focus = wrong;
-        play.ok(players, tally.been, true, q.answer, rng);
+        play.ok(players, odds, true, q.answer, rng);
         check(!play.correct && play.phase == GiftPlay.Phase.GIFT, "a miss still unwraps");
         check(GiftPlay.triviaLine(false, q.answerText).contains("Unwrap it anyway"), "a miss is kind");
         check(GiftPlay.triviaLine(true, q.answerText).startsWith("Yes"), "a hit celebrates");
-        play.ok(players, tally.been, true, 0, rng);
+        play.ok(players, odds, true, 0, rng);
         check(play.phase == GiftPlay.Phase.READY, "OK after the gift is the next turn");
 
         GiftPlay spin = new GiftPlay();
-        spin.ok(players, tally.been, true, 0, rng);
+        spin.ok(players, new GiftOdds.Table(new double[]{1, 1}, new int[]{0, 0}, -1), true, 0, rng);
         spin.back();
         check(spin.closed && spin.phase == GiftPlay.Phase.READY && !spin.awarded, "Back during a spin awards nothing");
 
         GiftPlay plain = new GiftPlay();
         GiftRound.Tally plainTally = new GiftRound.Tally();
-        plain.ok(players, plainTally.been, true, 0, rng);
+        plain.ok(players, new GiftOdds.Table(new double[]{1, 1}, new int[]{0, 0}, -1), true, 0, rng);
         plain.finishSpin(false, false, plainTally.been, players, true, plainTally);
         check(plain.phase == GiftPlay.Phase.GIFT, "trivia off skips the question");
+
+        GiftPlay clock = new GiftPlay();
+        clock.phase = GiftPlay.Phase.TRIVIA;
+        clock.expire();
+        check(clock.timedOut && clock.phase == GiftPlay.Phase.GIFT, "a timeout still unwraps");
+        check(GiftPlay.timeoutLine("Summer").contains("Unwrap it anyway"), "a timeout is kind");
     }
 
     static void trivia(String text) {
